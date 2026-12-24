@@ -31,13 +31,7 @@ export default function Home() {
       {/* HEADER */}
       <header className="mt-[1.7rem] flex h-[3.3rem] w-full shrink-0 items-center justify-between px-[4.75rem]">
         <div className="flex items-center gap-3">
-          <div className="flex h-[3.1rem] w-[3.1rem] items-center justify-center rounded-[0.8rem] bg-[#c81e2c] text-white">
-            <Icon>
-              <rect x="4" y="3" width="16" height="18" rx="2" />
-              <path d="M8 3v18M16 3v18M4 8h4M4 12h16M4 16h4M16 8h4M16 16h4" />
-            </Icon>
-          </div>
-          <h1 className="text-[1.6rem] font-bold tracking-tight text-white">NONTON APA?</h1>
+          <h1 className="font-grime text-[2rem] tracking-tight text-white">NONTON APA?</h1>
         </div>
 
         <button className="flex h-[3.3rem] items-center gap-3 rounded-full border border-white/15 bg-black/20 pl-6 pr-[1.4rem] text-[1.15rem] font-medium">

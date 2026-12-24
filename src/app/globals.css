@@ -5,11 +5,20 @@
   --foreground: #171717;
 }
 
+@font-face {
+  font-family: "Grime Slime";
+  src: url("/font/GrimeSlime-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-grime: "Grime Slime", sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
