@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { Instrument_Sans, Instrument_Serif } from "next/font/google";
 
 const sans = Instrument_Sans({ subsets: ["latin"] });
@@ -22,6 +25,41 @@ function Icon({ children, className = "h-6 w-6" }) {
   );
 }
 
+const title = "NONTON APA?";
+
+function TypewriterTitle() {
+  const [text, setText] = useState("");
+
+  useEffect(() => {
+    let index = 0;
+    let timer;
+
+    const type = () => {
+      setText(title.slice(0, index + 1));
+      index += 1;
+
+      if (index < title.length) {
+        timer = setTimeout(type, 100);
+      } else {
+        timer = setTimeout(() => {
+          index = 0;
+          setText("");
+          type();
+        }, 3000);
+      }
+    };
+    type();
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <h1 className="font-grime text-[2rem] tracking-tight text-second [-webkit-text-stroke:1px_var(--third)]">
+      {text}
+      <span className="animate-pulse"></span>
+    </h1>
+  );
+}
+
 export default function Home() {
   return (
     <>
@@ -31,7 +69,7 @@ export default function Home() {
       {/* HEADER */}
       <header className="mt-[1.7rem] flex h-[3.3rem] w-full shrink-0 items-center justify-between px-[4.75rem]">
         <div className="flex items-center gap-3">
-          <h1 className="font-grime text-[2rem] tracking-tight text-second [-webkit-text-stroke:1px_var(--third)]">NONTON APA?</h1>
+          <TypewriterTitle />
         </div>
 
         <button className="flex h-[3.3rem] items-center gap-3 rounded-full border border-white/15 bg-black/20 pl-6 pr-[1.4rem] text-[1.15rem] font-medium">
@@ -51,7 +89,7 @@ export default function Home() {
 
       <h2 className={`${serif.className} mt-[2.2rem] shrink-0 text-[4.4rem] leading-[4.5rem] text-third`}>Interstellah</h2>
 
-      <div className="mt-[0.95rem] flex h-2.2rem] shrink-0 items-center text-[1.05rem] font-medium">
+      <div className="mt-[0.95rem] flex h-[2.2rem] shrink-0 items-center text-[1.05rem] font-medium">
         <span className="flex h-full items-center gap-2 rounded-full border border-white/10 bg-white/10 px-[0.8rem]">
           <span className="text-[1.2rem] text-yellow-400">★</span>
           8.4
