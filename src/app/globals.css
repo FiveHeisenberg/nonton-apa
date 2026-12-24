@@ -3,6 +3,10 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+
+  --primary: #C51E25;
+  --second: #101010;
+  --third: #FAEEF6;
 }
 
 @font-face {
@@ -14,8 +18,16 @@
 }
 
 @theme inline {
+  /* DEFAULT COLORS */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+
+  /* CUSTOM COLORS */
+  --color-primary: var(--primary);
+  --color-second: var(--second);
+  --color-third: var(--third);
+
+  /* CUSTOM FONT */
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-grime: "Grime Slime", sans-serif;

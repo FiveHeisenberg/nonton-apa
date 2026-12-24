@@ -31,7 +31,7 @@ export default function Home() {
       {/* HEADER */}
       <header className="mt-[1.7rem] flex h-[3.3rem] w-full shrink-0 items-center justify-between px-[4.75rem]">
         <div className="flex items-center gap-3">
-          <h1 className="font-grime text-[2rem] tracking-tight text-white">NONTON APA?</h1>
+          <h1 className="font-grime text-[2rem] tracking-tight text-second [-webkit-text-stroke:1px_var(--third)]">NONTON APA?</h1>
         </div>
 
         <button className="flex h-[3.3rem] items-center gap-3 rounded-full border border-white/15 bg-black/20 pl-6 pr-[1.4rem] text-[1.15rem] font-medium">
@@ -41,7 +41,7 @@ export default function Home() {
             <path d="M6.5 19c1-2.5 3-3.5 5.5-3.5s4.5 1 5.5 3.5" />
           </Icon>
           Watchlist 
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#c81e2c] text-base text-white">2</span>
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#c81e2c] text-base text-third">2</span>
         </button>
       </header>
 
@@ -49,7 +49,7 @@ export default function Home() {
 
       <div className="mt-[2.05rem] h-[22.5rem] shrink-0 rounded-[1.35rem] border border-white/15 bg-black/60" />
 
-      <h2 className={`${serif.className} mt-[2.2rem] shrink-0 text-[4.4rem] leading-[4.5rem] text-white`}>Interstellah</h2>
+      <h2 className={`${serif.className} mt-[2.2rem] shrink-0 text-[4.4rem] leading-[4.5rem] text-third`}>Interstellah</h2>
 
       <div className="mt-[0.95rem] flex h-2.2rem] shrink-0 items-center text-[1.05rem] font-medium">
         <span className="flex h-full items-center gap-2 rounded-full border border-white/10 bg-white/10 px-[0.8rem]">
@@ -86,7 +86,7 @@ export default function Home() {
         </button>
       </div>
 
-      <button className="mt-[2.8rem] flex h-[4.6rem] w-[13.6rem] shrink-0 items-center justify-center gap-3 rounded-[1rem] bg-[#fff7f6] text-[1.3rem] font-semibold text-[#2a0a0c] shadow-lg">
+      <button className="mt-[2.8rem] flex h-[4.6rem] w-[13.6rem] shrink-0 items-center justify-center gap-3 rounded-[1rem] bg-third text-[1.3rem] font-semibold text-[#2a0a0c] shadow-lg">
         <Icon>
           <rect x="3" y="3" width="18" height="18" rx="2"/>
           <path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" strokeWidth="3" />
