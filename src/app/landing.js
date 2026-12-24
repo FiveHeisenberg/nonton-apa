@@ -22,6 +22,8 @@ function Icon({ children, className = "h-6 w-6" }) {
 
 export default function Landing({ onRoll, onMerged, error, rolling }) {
   const [merged, setMerged] = useState(false);
+  const [entered, setEntered] = useState(false);
+  const spread = entered && !merged;
   const notifiedRef = useRef(false);
   const mergeTimerRef = useRef(null);
 
@@ -38,7 +40,18 @@ export default function Landing({ onRoll, onMerged, error, rolling }) {
   const prevButtonTopRef = useRef(null);
 
   useEffect(() => {
-    if (!rolling) return;
+    const timer = setTimeout(() => setEntered(true), 200);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!rolling) {
+      if (error) {
+        setMerged(false);
+        notifiedRef.current = false;
+      }
+      return;
+    }
 
     setMerged(true);
 
@@ -138,14 +151,14 @@ export default function Landing({ onRoll, onMerged, error, rolling }) {
             }
           }}
           className={`${card} ${
-            merged
-              ? "translate-x-0 rotate-0"
-              : "-translate-x-[9rem] -rotate-[11deg] group-hover:-translate-x-[11rem] group-hover:-rotate-[15deg]"
+            spread
+              ? "-translate-x-[9rem] -rotate-[11deg] group-hover:-translate-x-[11rem] group-hover:-rotate-[15deg]"
+              : "translate-x-0 rotate-0"
           } border-white/10 bg-[#5c0e16]`} />
         <span className={`${card} ${
-          merged
-            ? "translate-x-0 rotate-0"
-            : "translate-x-[9rem] rotate-[11deg] group-hover:translate-x-[11rem] group-hover:rotate-[15deg]"
+          spread
+            ? "translate-x-[9rem] rotate-[11deg] group-hover:translate-x-[11rem] group-hover:rotate-[15deg]"
+            : "translate-x-0 rotate-0"
         } border-white/10 bg-[#2a0a0c]`} />
         <span className={`${card} flex items-center justify-center border-white/25 bg-gradient-to-b from-[#6a1118] to-[#1d0809] shadow-2xl ${
           merged ? "" : "group-hover:-translate-y-[1rem]"

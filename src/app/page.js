@@ -27,7 +27,7 @@ function Icon({ children, className = "h-6 w-6" }) {
   );
 }
 
-const title = "NONTON APA?";
+const title = " NONTON APA?";
 
 const ROLL_DURATION = 3000;
 const ROLL_BATCH_SIZE = 12;
