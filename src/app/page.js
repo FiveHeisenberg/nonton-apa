@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Instrument_Sans, Instrument_Serif } from "next/font/google";
+import Landing from "./landing";
 
 const sans = Instrument_Sans({ subsets: ["latin"] });
 const serif = Instrument_Serif({ subsets: ["Latin"], weight: "400" });
@@ -68,7 +69,9 @@ export default function Home() {
   const [movie, setMovie] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [view, setView] = useState("landing");
   const timerRef = useRef(null);
+  const batchRef = useRef(null);
   const rollIdRef = useRef(0);
   const [detailsMounted, setDetailsMounted] = useState(true);
   const [detailsVisible, setDetailsVisible] = useState(true);
@@ -131,6 +134,30 @@ export default function Home() {
     );
   }, [detailsMounted, movie]);
 
+  function startRoll(movies, rollId) {
+    const start = performance.now();
+    let index = 0;
+
+    const step = () => {
+      if (rollId !== rollIdRef.current) return;
+
+      setMovie(movies[index % movies.length]);
+      index += 1;
+
+      const elapsed = performance.now() - start;
+      const remaining = ROLL_DURATION - elapsed;
+
+      if (remaining <= 0) {
+        timerRef.current = null;
+        setLoading(false);
+        return;
+      }
+      const delay = Math.min(70 + elapsed * 0.12, remaining);
+      timerRef.current = setTimeout(step, delay);
+    };
+    step();
+  }
+
   async function handleRoll() {
     const rollId = ++rollIdRef.current;
 
@@ -142,45 +169,52 @@ export default function Home() {
     setLoading(true);
     setError("");
 
-    try {
-      const response = await fetch(`/api/movie?count=${ROLL_BATCH_SIZE}`,{
-        cache: "no-store",
-      });
-
+    const batchPromise = fetch(`/api/movie?count=${ROLL_BATCH_SIZE}`, {
+      cache: "no-store",
+    }).then(async (response) => {
       if (!response.ok) {
         throw new Error("Gagal mengambil film");
       }
-      
       const data = await response.json();
       const movies = Array.isArray(data.movies) ? data.movies : [data];
-
       if (movies.length === 0) {
         throw new Error("Tidak ada film ditemukan");
       }
+      return movies;
+    });
 
+    batchPromise.catch((err) => {
       if (rollId !== rollIdRef.current) return;
+      setError(err.message);
+      setLoading(false);
+    });
 
-      const start = performance.now();
-      let index = 0;
+    if (view === "landing") {
+      batchRef.current = batchPromise;
+      return;
+    }
 
-      const step = () => {
-        if (rollId !== rollIdRef.current) return;
+    try {
+      const movies = await batchPromise;
+      if (rollId !== rollIdRef.current) return;
+      startRoll(movies, rollId);
+    } catch (err) {
+      if (rollId !== rollIdRef.current) return;
+      setError(err.message);
+      setLoading(false);
+    }
+  }
 
-        setMovie(movies[index % movies.length]);
-        index += 1;
+  async function handleMerged() {
+    if (view !== "landing" || !loading) return;
 
-        const elapsed = performance.now() - start;
-        const remaining = ROLL_DURATION - elapsed;
+    const rollId = rollIdRef.current;
+    setView("result");
 
-        if (remaining <= 0) {
-          timerRef.current = null;
-          setLoading(false);
-          return;
-        }
-        const delay = Math.min(70 + elapsed * 0.12, remaining);
-        timerRef.current = setTimeout(step, delay);
-      };
-      step();
+    try {
+      const movies = await batchRef.current;
+      if (rollId !== rollIdRef.current) return;
+      startRoll(movies, rollId);
     } catch (err) {
       if (rollId !== rollIdRef.current) return;
       setError(err.message);
@@ -215,80 +249,91 @@ export default function Home() {
         </button>
       </header>
 
-      <p className="mt-[8.2rem] shrink-0 text-[1.6rem] font-semibold leading-[2.25rem] text-[#e9bcb9]">You get...</p>
+      {view === "landing" ? (
+        <Landing
+          onRoll={handleRoll}
+          onMerged={handleMerged}
+          error={error}
+          rolling={loading}
+        />
+      ) : (
+        <>
+          <p className="mt-[8.2rem] shrink-0 text-[1.6rem] font-semibold leading-[2.25rem] text-[#e9bcb9]">You get...</p>
 
-      {/* POSTER */}
-      <div className="mt-[2.05rem] w-[24rem] h-[36rem] shrink-0 overflow-hidden rounded-[1.35rem] border border-white/15 bg-black/60">
-        {movie?.poster_path && (
-          <img src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`} alt={movie.title} className="h-full w-full object-cover"/>
-        )}
-      </div>
-
-      {/* JUDUL FILM */}
-      {detailsMounted && (
-        <h2 className={`${serif.className} mt-[2.2rem] w-full shrink-0 px-[2rem] text-center text-[4.4rem] leading-[4.5rem] text-third line-clamp-1`} style={detailsStyle}>{movie?.title || null}</h2>
-      )}
-
-      {/* RATING */}
-      {detailsMounted && (
-        <div className="mt-[0.95rem] flex h-[2.2rem] shrink-0 items-center text-[1.05rem] font-medium" style={detailsStyle}>
-          <span className="flex h-full items-center gap-2 rounded-full border border-white/10 bg-white/10 px-[0.8rem]">
-            <span className="text-[1.2rem] text-yellow-400">★</span>
-            {movie?.vote_average != null ? movie.vote_average.toFixed(1) : "-"}
-          </span>
-
-          {/* TANGGAL */}
-          <span className="mx-[1.1rem] text-[#e9bcb9]">
-            {movie?.release_date?.slice(0, 4) || "-"}
-            {" • "}
-            {movie?.runtime ? `${Math.floor(movie.runtime / 60)}h ${movie.runtime % 60}m` : "-"}
-          </span>
-
-          {/* GENRE */}
-          <div className="flex h-full gap-[0.4rem]">
-            {movie?.genres?.slice(0, 2).map((genre) => (
-              <span key={genre.id} className="flex items-center rounded-full border border-white/10 bg-white/10 px-[0.8rem]">
-                {genre.name}
-              </span>
-            ))}
+          {/* POSTER */}
+          <div className="mt-[2.05rem] w-[24rem] h-[36rem] shrink-0 overflow-hidden rounded-[1.35rem] border border-white/25 bg-gradient-to-b from-[#6a1118] to-[#1d0809]">
+            {movie?.poster_path && (
+              <img src={`https://image.tmdb.org/t/p/w500${movie.poster_path}`} alt={movie.title} className="h-full w-full object-cover"/>
+            )}
           </div>
-        </div>
-      )}
 
-      {/* DESKRIPSI */}
-      {detailsMounted && (
-        <p className="mt-[0.85rem] w-full max-w-[60rem] shrink-0 px-[2rem] text-center text-[1.2rem] leading-[1.8rem] text-[#e9bcb9] line-clamp-3" style={detailsStyle}>
-          {movie?.overview}
-        </p>
-      )}
+          {/* JUDUL FILM */}
+          {detailsMounted && (
+            <h2 className={`${serif.className} mt-[2.2rem] w-full shrink-0 px-[2rem] text-center text-[4.4rem] leading-[4.5rem] text-third line-clamp-1`} style={detailsStyle}>{movie?.title || null}</h2>
+          )}
 
-      {/* TOMBOL TRAILER & WATCHLIST */}
-      {detailsMounted && (
-        <div className="mt-[1.1rem] flex shrink-0 gap-3 text-[1.3rem] font-semibold" style={detailsStyle}>
-          <button className="flex h-[3.3rem] w-[15rem] items-center justify-center gap-3 rounded-full border border-white/15 bg-white/10">
+          {/* RATING */}
+          {detailsMounted && (
+            <div className="mt-[0.95rem] flex h-[2.2rem] shrink-0 items-center text-[1.05rem] font-medium" style={detailsStyle}>
+              <span className="flex h-full items-center gap-2 rounded-full border border-white/10 bg-white/10 px-[0.8rem]">
+                <span className="text-[1.2rem] text-yellow-400">★</span>
+                {movie?.vote_average != null ? movie.vote_average.toFixed(1) : "-"}
+              </span>
+
+              {/* TANGGAL */}
+              <span className="mx-[1.1rem] text-[#e9bcb9]">
+                {movie?.release_date?.slice(0, 4) || "-"}
+                {" • "}
+                {movie?.runtime ? `${Math.floor(movie.runtime / 60)}h ${movie.runtime % 60}m` : "-"}
+              </span>
+
+              {/* GENRE */}
+              <div className="flex h-full gap-[0.4rem]">
+                {movie?.genres?.slice(0, 2).map((genre) => (
+                  <span key={genre.id} className="flex items-center rounded-full border border-white/10 bg-white/10 px-[0.8rem]">
+                    {genre.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* DESKRIPSI */}
+          {detailsMounted && (
+            <p className="mt-[0.85rem] w-full max-w-[60rem] shrink-0 px-[2rem] text-center text-[1.2rem] leading-[1.8rem] text-[#e9bcb9] line-clamp-3" style={detailsStyle}>
+              {movie?.overview}
+            </p>
+          )}
+
+          {/* TOMBOL TRAILER & WATCHLIST */}
+          {detailsMounted && (
+            <div className="mt-[1.1rem] flex shrink-0 gap-3 text-[1.3rem] font-semibold" style={detailsStyle}>
+              <button className="flex h-[3.3rem] w-[15rem] items-center justify-center gap-3 rounded-full border border-white/15 bg-white/10">
+                <Icon>
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M10 8.5v7l5.5-3.5z" fill="currentColor" />
+                </Icon>
+                Watch Trailer
+              </button>
+              <button className="flex h-[3.3rem] w-[17.6rem] items-center justify-center gap-3 rounded-full border border-white/15 bg-black/20">
+                <Icon>
+                  <path d="M13 4H6v17l6-4 6 4V11M18 2v6M15 5h6"/>
+                </Icon>
+                Save to Watchlist
+              </button>
+            </div>
+          )}
+
+          <button ref={rollButtonRef} onClick={handleRoll} disabled={loading} className="mt-[2.8rem] flex h-[4.6rem] w-[13.6rem] shrink-0 items-center justify-center gap-3 rounded-[1rem] bg-third text-[1.3rem] font-semibold text-[#2a0a0c] shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
             <Icon>
-              <circle cx="12" cy="12" r="9"/>
-              <path d="M10 8.5v7l5.5-3.5z" fill="currentColor" />
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" strokeWidth="3" />
             </Icon>
-            Watch Trailer
+            {loading ? "Rolling..." : "Lets Roll!"}
           </button>
-          <button className="flex h-[3.3rem] w-[17.6rem] items-center justify-center gap-3 rounded-full border border-white/15 bg-black/20">
-            <Icon>
-              <path d="M13 4H6v17l6-4 6 4V11M18 2v6M15 5h6"/>
-            </Icon>
-            Save to Watchlist
-          </button>
-        </div>
+          {error && <p className="text-red-400">{error}</p>}
+        </>
       )}
-
-      <button ref={rollButtonRef} onClick={handleRoll} disabled={loading} className="mt-[2.8rem] flex h-[4.6rem] w-[13.6rem] shrink-0 items-center justify-center gap-3 rounded-[1rem] bg-third text-[1.3rem] font-semibold text-[#2a0a0c] shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
-        <Icon>
-          <rect x="3" y="3" width="18" height="18" rx="2"/>
-          <path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" strokeWidth="3" />
-        </Icon>
-        {loading ? "Rolling..." : "Lets Roll!"}
-      </button>
-      {error && <p className="text-red-400">{error}</p>}
     </main>
     </>
   );
