@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Instrument_Sans, Instrument_Serif } from "next/font/google";
 
 const sans = Instrument_Sans({ subsets: ["latin"] });
@@ -29,6 +29,7 @@ const title = "NONTON APA?";
 
 const ROLL_DURATION = 3000;
 const ROLL_BATCH_SIZE = 12;
+const FADE_DURATION = 300;
 
 function TypewriterTitle() {
   const [text, setText] = useState("");
@@ -69,13 +70,66 @@ export default function Home() {
   const [error, setError] = useState("");
   const timerRef = useRef(null);
   const rollIdRef = useRef(0);
+  const [detailsMounted, setDetailsMounted] = useState(true);
+  const [detailsVisible, setDetailsVisible] = useState(true);
+  const fadeTimerRef = useRef(null);
+  const rollButtonRef = useRef(null);
+  const buttonAnimRef = useRef(null);
+  const prevButtonTopRef = useRef(null);
+
+  useEffect(() => {
+    if (fadeTimerRef.current) {
+      clearTimeout(fadeTimerRef.current);
+      fadeTimerRef.current = null;
+    }
+
+    if (loading) {
+      setDetailsVisible(false);
+      fadeTimerRef.current = setTimeout(() => setDetailsMounted(false), FADE_DURATION);
+      return () => {
+        if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
+      };
+    }
+
+    setDetailsMounted(true);
+    let frame2;
+    const frame1 = requestAnimationFrame(() => {
+      frame2 = requestAnimationFrame(() => setDetailsVisible(true));
+    });
+    return () => {
+      cancelAnimationFrame(frame1);
+      if (frame2) cancelAnimationFrame(frame2);
+    };
+  }, [loading]);
 
   useEffect(() => {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      if (fadeTimerRef.current) clearTimeout(fadeTimerRef.current);
       rollIdRef.current += 1;
     };
   }, []);
+
+  useLayoutEffect(() => {
+    const button = rollButtonRef.current;
+    if (!button) return;
+
+    const visualTop = button.getBoundingClientRect().top;
+    buttonAnimRef.current?.cancel();
+    const layoutTop = button.getBoundingClientRect().top;
+    const prevTop = prevButtonTopRef.current;
+    prevButtonTopRef.current = layoutTop;
+
+    const startTop =
+      prevTop != null && Math.abs(prevTop - layoutTop) >= 1 ? prevTop : visualTop;
+    const delta = startTop - layoutTop;
+    if (Math.abs(delta) < 1) return;
+
+    buttonAnimRef.current = button.animate(
+      [{ transform: `translateY(${delta}px)` }, { transform: "translateY(0)" }],
+      { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+    );
+  }, [detailsMounted, movie]);
 
   async function handleRoll() {
     const rollId = ++rollIdRef.current;
@@ -134,6 +188,11 @@ export default function Home() {
     }
   }
 
+  const detailsStyle = {
+    opacity: detailsVisible ? 1 : 0,
+    transition: `opacity ${FADE_DURATION}ms ease`,
+  };
+
   return (
     <>
     <style>{scaleCSS}</style>
@@ -166,54 +225,63 @@ export default function Home() {
       </div>
 
       {/* JUDUL FILM */}
-      <h2 className={`${serif.className} mt-[2.2rem] w-full shrink-0 px-[2rem] text-center text-[4.4rem] leading-[4.5rem] text-third line-clamp-1`}>{movie?.title || null}</h2>
+      {detailsMounted && (
+        <h2 className={`${serif.className} mt-[2.2rem] w-full shrink-0 px-[2rem] text-center text-[4.4rem] leading-[4.5rem] text-third line-clamp-1`} style={detailsStyle}>{movie?.title || null}</h2>
+      )}
 
       {/* RATING */}
-      <div className="mt-[0.95rem] flex h-[2.2rem] shrink-0 items-center text-[1.05rem] font-medium">
-        <span className="flex h-full items-center gap-2 rounded-full border border-white/10 bg-white/10 px-[0.8rem]">
-          <span className="text-[1.2rem] text-yellow-400">★</span>
-          {movie?.vote_average != null ? movie.vote_average.toFixed(1) : "-"}
-        </span>
+      {detailsMounted && (
+        <div className="mt-[0.95rem] flex h-[2.2rem] shrink-0 items-center text-[1.05rem] font-medium" style={detailsStyle}>
+          <span className="flex h-full items-center gap-2 rounded-full border border-white/10 bg-white/10 px-[0.8rem]">
+            <span className="text-[1.2rem] text-yellow-400">★</span>
+            {movie?.vote_average != null ? movie.vote_average.toFixed(1) : "-"}
+          </span>
 
-        {/* TANGGAL */}
-        <span className="mx-[1.1rem] text-[#e9bcb9]">
-          {movie?.release_date?.slice(0, 4) || "-"}
-          {" • "}
-          {movie?.runtime ? `${Math.floor(movie.runtime / 60)}h ${movie.runtime % 60}m` : "-"}
-        </span>
+          {/* TANGGAL */}
+          <span className="mx-[1.1rem] text-[#e9bcb9]">
+            {movie?.release_date?.slice(0, 4) || "-"}
+            {" • "}
+            {movie?.runtime ? `${Math.floor(movie.runtime / 60)}h ${movie.runtime % 60}m` : "-"}
+          </span>
 
-        {/* GENRE */}
-        <div className="flex h-full gap-[0.4rem]">
-          {movie?.genres?.slice(0, 2).map((genre) => (
-            <span key={genre.id} className="flex items-center rounded-full border border-white/10 bg-white/10 px-[0.8rem]">
-              {genre.name}
-            </span>
-          ))}
+          {/* GENRE */}
+          <div className="flex h-full gap-[0.4rem]">
+            {movie?.genres?.slice(0, 2).map((genre) => (
+              <span key={genre.id} className="flex items-center rounded-full border border-white/10 bg-white/10 px-[0.8rem]">
+                {genre.name}
+              </span>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* DESKRIPSI */}
-      <p className="mt-[0.85rem] w-full max-w-[60rem] shrink-0 px-[2rem] text-center text-[1.2rem] leading-[1.8rem] text-[#e9bcb9] line-clamp-3">
-        {movie?.overview}
-      </p>
+      {detailsMounted && (
+        <p className="mt-[0.85rem] w-full max-w-[60rem] shrink-0 px-[2rem] text-center text-[1.2rem] leading-[1.8rem] text-[#e9bcb9] line-clamp-3" style={detailsStyle}>
+          {movie?.overview}
+        </p>
+      )}
 
-      <div className="mt-[1.1rem] flex shrink-0 gap-3 text-[1.3rem] font-semibold">
-        <button className="flex h-[3.3rem] w-[15rem] items-center justify-center gap-3 rounded-full border border-white/15 bg-white/10">
-          <Icon>
-            <circle cx="12" cy="12" r="9"/>
-            <path d="M10 8.5v7l5.5-3.5z" fill="currentColor" />
-          </Icon>
-          Watch Trailer
-        </button>
-        <button className="flex h-[3.3rem] w-[17.6rem] items-center justify-center gap-3 rounded-full border border-white/15 bg-black/20">
-          <Icon>
-            <path d="M13 4H6v17l6-4 6 4V11M18 2v6M15 5h6"/>
-          </Icon>
-          Save to Watchlist
-        </button>
-      </div>
+      {/* TOMBOL TRAILER & WATCHLIST */}
+      {detailsMounted && (
+        <div className="mt-[1.1rem] flex shrink-0 gap-3 text-[1.3rem] font-semibold" style={detailsStyle}>
+          <button className="flex h-[3.3rem] w-[15rem] items-center justify-center gap-3 rounded-full border border-white/15 bg-white/10">
+            <Icon>
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M10 8.5v7l5.5-3.5z" fill="currentColor" />
+            </Icon>
+            Watch Trailer
+          </button>
+          <button className="flex h-[3.3rem] w-[17.6rem] items-center justify-center gap-3 rounded-full border border-white/15 bg-black/20">
+            <Icon>
+              <path d="M13 4H6v17l6-4 6 4V11M18 2v6M15 5h6"/>
+            </Icon>
+            Save to Watchlist
+          </button>
+        </div>
+      )}
 
-      <button onClick={handleRoll} disabled={loading} className="mt-[2.8rem] flex h-[4.6rem] w-[13.6rem] shrink-0 items-center justify-center gap-3 rounded-[1rem] bg-third text-[1.3rem] font-semibold text-[#2a0a0c] shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
+      <button ref={rollButtonRef} onClick={handleRoll} disabled={loading} className="mt-[2.8rem] flex h-[4.6rem] w-[13.6rem] shrink-0 items-center justify-center gap-3 rounded-[1rem] bg-third text-[1.3rem] font-semibold text-[#2a0a0c] shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
         <Icon>
           <rect x="3" y="3" width="18" height="18" rx="2"/>
           <path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" strokeWidth="3" />
