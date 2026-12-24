@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useCallback, useState } from "react";
 import { Instrument_Sans, Instrument_Serif } from "next/font/google";
 import Landing from "./landing";
+import TrailerModal from "./trailer-modal";
 
 const sans = Instrument_Sans({ subsets: ["latin"] });
 const serif = Instrument_Serif({ subsets: ["Latin"], weight: "400" });
@@ -79,6 +80,51 @@ export default function Home() {
   const rollButtonRef = useRef(null);
   const buttonAnimRef = useRef(null);
   const prevButtonTopRef = useRef(null);
+
+  // TRAILER
+  const [trailerOpen, setTrailerOpen] = useState(false);
+  const [trailer, setTrailer] = useState(null);
+  const [trailerLoading, setTrailerLoading] = useState(false);
+  const [trailerError, setTrailerError] = useState("");
+  const trailerRequestIdRef = useRef(0);
+
+  const closeTrailer = useCallback(() => {
+    trailerRequestIdRef.current += 1;
+    setTrailerOpen(false);
+    setTrailer(null);
+    setTrailerLoading(false);
+    setTrailerError("");
+  }, []);
+
+  async function handleOpenTrailer() {
+    if (!movie?.id) return;
+
+    const requestId = ++trailerRequestIdRef.current;
+    setTrailerOpen(true);
+    setTrailer(null);
+    setTrailerError("");
+    setTrailerLoading(true);
+
+    try {
+      const response = await fetch(`/api/trailer?id=${movie.id}`, {
+        cache: "no-store",
+      });
+      const data = await response.json();
+      if (requestId !== trailerRequestIdRef.current) return;
+
+      if (!response.ok) {
+        throw new Error(data.error || "Gagal mengambil trailer");
+      }
+      setTrailer(data);
+    } catch (err) {
+      if (requestId !== trailerRequestIdRef.current) return;
+      setTrailerError(err.message);
+    } finally {
+      if (requestId === trailerRequestIdRef.current) {
+        setTrailerLoading(false);
+      }
+    }
+  }
 
   useEffect(() => {
     if (fadeTimerRef.current) {
@@ -159,6 +205,7 @@ export default function Home() {
   }
 
   async function handleRoll() {
+    closeTrailer();
     const rollId = ++rollIdRef.current;
 
     if (timerRef.current) {
@@ -244,8 +291,7 @@ export default function Home() {
             <circle cx="12" cy="10" r="3" />
             <path d="M6.5 19c1-2.5 3-3.5 5.5-3.5s4.5 1 5.5 3.5" />
           </Icon>
-          Watchlist 
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#c81e2c] text-base text-third">2</span>
+          Profile
         </button>
       </header>
 
@@ -308,7 +354,7 @@ export default function Home() {
           {/* TOMBOL TRAILER & WATCHLIST */}
           {detailsMounted && (
             <div className="mt-[1.1rem] flex shrink-0 gap-3 text-[1.3rem] font-semibold" style={detailsStyle}>
-              <button className="flex h-[3.3rem] w-[15rem] items-center justify-center gap-3 rounded-full border border-white/15 bg-white/10">
+              <button type="button" onClick={handleOpenTrailer} className="flex h-[3.3rem] w-[15rem] cursor-pointer items-center justify-center gap-3 rounded-full border border-white/15 bg-white/10">
                 <Icon>
                   <circle cx="12" cy="12" r="9"/>
                   <path d="M10 8.5v7l5.5-3.5z" fill="currentColor" />
@@ -324,7 +370,7 @@ export default function Home() {
             </div>
           )}
 
-          <button ref={rollButtonRef} onClick={handleRoll} disabled={loading} className="mt-[2.8rem] flex h-[4.6rem] w-[13.6rem] shrink-0 items-center justify-center gap-3 rounded-[1rem] bg-third text-[1.3rem] font-semibold text-[#2a0a0c] shadow-lg disabled:cursor-not-allowed disabled:opacity-50">
+          <button ref={rollButtonRef} onClick={handleRoll} disabled={loading} className="mt-[2.8rem] flex h-[4.6rem] w-[13.6rem] shrink-0 cursor-pointer items-center justify-center gap-3 rounded-[1rem] bg-third text-[1.3rem] font-semibold text-[#2a0a0c] shadow-lg transition-colors duration-200 hover:bg-primary hover:text-third disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-third disabled:hover:text-[#2a0a0c]">
             <Icon>
               <rect x="3" y="3" width="18" height="18" rx="2"/>
               <path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" strokeWidth="3" />
@@ -335,6 +381,9 @@ export default function Home() {
         </>
       )}
     </main>
+    {trailerOpen && (
+      <TrailerModal title={movie?.title} trailer={trailer} loading={trailerLoading} error={trailerError} onClose={closeTrailer} />
+    )}
     </>
   );
 }

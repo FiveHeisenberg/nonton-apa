@@ -173,7 +173,7 @@ export default function Landing({ onRoll, onMerged, error, rolling }) {
         type="button"
         onClick={onRoll}
         disabled={rolling}
-        className="mt-[2.8rem] flex h-[4.6rem] w-[13.6rem] shrink-0 items-center justify-center gap-3 rounded-[1rem] bg-[#f8dcda] text-[1.4rem] font-semibold text-[#2a0a0c] shadow-lg"
+        className="mt-[2.8rem] flex h-[4.6rem] w-[13.6rem] shrink-0 cursor-pointer items-center justify-center gap-3 rounded-[1rem] bg-[#f8dcda] text-[1.4rem] font-semibold text-[#2a0a0c] shadow-lg transition-colors duration-200 hover:bg-[#c81e2c] hover:text-[#f8dcda]"
       >
         <Icon>
             <rect x="3" y="3" width="18" height="18" rx="2"/>
