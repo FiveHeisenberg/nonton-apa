@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Instrument_Sans, Instrument_Serif } from "next/font/google";
 
 const sans = Instrument_Sans({ subsets: ["latin"] });
@@ -26,6 +26,9 @@ function Icon({ children, className = "h-6 w-6" }) {
 }
 
 const title = "NONTON APA?";
+
+const ROLL_DURATION = 3000;
+const ROLL_BATCH_SIZE = 12;
 
 function TypewriterTitle() {
   const [text, setText] = useState("");
@@ -64,23 +67,69 @@ export default function Home() {
   const [movie, setMovie] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const timerRef = useRef(null);
+  const rollIdRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      rollIdRef.current += 1;
+    };
+  }, []);
 
   async function handleRoll() {
+    const rollId = ++rollIdRef.current;
+
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+
     setLoading(true);
     setError("");
 
     try {
-      const response = await fetch("/api/movie");
+      const response = await fetch(`/api/movie?count=${ROLL_BATCH_SIZE}`,{
+        cache: "no-store",
+      });
 
       if (!response.ok) {
         throw new Error("Gagal mengambil film");
       }
       
       const data = await response.json();
-      setMovie(data);
+      const movies = Array.isArray(data.movies) ? data.movies : [data];
+
+      if (movies.length === 0) {
+        throw new Error("Tidak ada film ditemukan");
+      }
+
+      if (rollId !== rollIdRef.current) return;
+
+      const start = performance.now();
+      let index = 0;
+
+      const step = () => {
+        if (rollId !== rollIdRef.current) return;
+
+        setMovie(movies[index % movies.length]);
+        index += 1;
+
+        const elapsed = performance.now() - start;
+        const remaining = ROLL_DURATION - elapsed;
+
+        if (remaining <= 0) {
+          timerRef.current = null;
+          setLoading(false);
+          return;
+        }
+        const delay = Math.min(70 + elapsed * 0.12, remaining);
+        timerRef.current = setTimeout(step, delay);
+      };
+      step();
     } catch (err) {
+      if (rollId !== rollIdRef.current) return;
       setError(err.message);
-    } finally {
       setLoading(false);
     }
   }
@@ -169,7 +218,7 @@ export default function Home() {
           <rect x="3" y="3" width="18" height="18" rx="2"/>
           <path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" strokeWidth="3" />
         </Icon>
-        {loading ? "Loading..." : "Lets Roll!"}
+        {loading ? "Rolling..." : "Lets Roll!"}
       </button>
       {error && <p className="text-red-400">{error}</p>}
     </main>
