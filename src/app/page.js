@@ -7,7 +7,7 @@ const sans = Instrument_Sans({ subsets: ["latin"] });
 const serif = Instrument_Serif({ subsets: ["Latin"], weight: "400" });
 
 const scaleCSS = `
-  html {font-size: min(calc(100vw / 111), calc(100dvh / 89.75)); }
+  html {font-size: min(calc(100vw / 40), calc(100dvh / 89.75)); }
   html, body { margin: 0; overflow: hidden; }
 `;
 
@@ -117,7 +117,7 @@ export default function Home() {
       </div>
 
       {/* JUDUL FILM */}
-      <h2 className={`${serif.className} mt-[2.2rem] shrink-0 text-[4.4rem] leading-[4.5rem] text-third`}>{movie?.title || null}</h2>
+      <h2 className={`${serif.className} mt-[2.2rem] w-full shrink-0 px-[2rem] text-center text-[4.4rem] leading-[4.5rem] text-third line-clamp-1`}>{movie?.title || null}</h2>
 
       {/* RATING */}
       <div className="mt-[0.95rem] flex h-[2.2rem] shrink-0 items-center text-[1.05rem] font-medium">
@@ -144,7 +144,7 @@ export default function Home() {
       </div>
 
       {/* DESKRIPSI */}
-      <p className="mt-[0.85rem] shrink-0 text-center text-[1.2rem] leading-[1.8rem] text-[#e9bcb9]">
+      <p className="mt-[0.85rem] w-full max-w-[60rem] shrink-0 px-[2rem] text-center text-[1.2rem] leading-[1.8rem] text-[#e9bcb9] line-clamp-3">
         {movie?.overview}
       </p>
 
