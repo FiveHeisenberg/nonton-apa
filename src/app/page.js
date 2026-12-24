@@ -11,7 +11,7 @@ const scaleCSS = `
 const background = `
   radial-gradient(ellipse 36% 44% at 72% 21%, rgba(106, 17, 24, 0.95), transparent 100%),
   radial-gradient(ellipse 34% 40% at 30% 74%, rgba(92, 14, 22, 0.95), transparent 100%),
-  linear-gradient(135deg, #170a09 0% #330609 25%, #48090e 50%, #33070a 75%, #180a09 100%) 
+  linear-gradient(135deg, #170a09 0%, #330609 25%, #48090e 50%, #33070a 75%, #180a09 100%) 
 `;
 
 function Icon({ children, className = "h-6 w-6" }) {
