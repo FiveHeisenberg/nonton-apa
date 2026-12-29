@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
-import { cookies } from "next/headers";1
+import { cookies } from "next/headers";
 
 const COOKIE = "session";
 const secret = () => new TextEncoder().encode(process.env.AUTH_SECRET);

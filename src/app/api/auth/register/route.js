@@ -25,14 +25,14 @@ export async function POST(request) {
         }
         if (await findUserByUsername(username)) {
             return NextResponse.json(
-                { error: "Email sudah dipakai" },
-                { status: 400 }
+                { error: "Username sudah dipakai" },
+                { status: 409 }
             );
         }
         if (await findUserByEmail(email)) {
             return NextResponse.json(
                 { error: "Email sudah dipakai" },
-                { status: 400 }
+                { status: 409 }
             );
         }
         const passwordHash = await hashPassword(password);

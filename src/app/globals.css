@@ -38,6 +38,38 @@
     --background: #0a0a0a;
     --foreground: #ededed;
   }
+} 
+
+/* ANIMASI NOTIFIKASI */
+@keyframes notif-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-1.2rem);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes notif-out {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-1.2rem);
+  }
+}
+
+.toast-notif-in {
+  animation: notif-in 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.toast-notif-out {
+  animation: notif-out 320ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 body {

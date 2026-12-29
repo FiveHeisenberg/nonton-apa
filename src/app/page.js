@@ -91,7 +91,28 @@ export default function Home() {
 
   const router = useRouter();
   const [user, setUser] = useState(null);
-  const[watchlistMsg, setWatchlistMsg] = useState("");
+  const [watchlistMsg, setWatchlistMsg] = useState("");
+  const [watchlistVisible, setWatchlistVisible] = useState(false);
+
+  // Notif Watchlist
+  useEffect(() => {
+    if (!watchlistMsg) return;
+
+    setDetailsVisible(true);
+
+    const hideTimer = setTimeout(() => {
+      setDetailsVisible(false);
+    }, 2200);
+
+    const clearTimer = setTimeout(() => {
+      setWatchlistMsg("");
+    }, 2550);
+
+    return () => {
+      clearTimeout(hideTimer);
+      clearTimeout(clearTimer);
+    };
+  }, [watchlistMsg]);
 
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" })
@@ -113,7 +134,7 @@ export default function Home() {
     const res = await fetch("/api/watchlist", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ movieId: movie.id }),
+      body: JSON.stringify({ movieId: movie.id, title: movie.title }),
     });
     if (res.status === 401) { router.push("/login?next=/"); return; }
     const data = await res.json().catch(() => ({}));
@@ -400,14 +421,13 @@ export default function Home() {
                   </Icon>
                   Watch Trailer
                 </button>
-                <button type="button" onClick={handleSaveWatchlist} className="flex h-[3.3rem] w-[17.6rem] items-center justify-center gap-3 rounded-full border border-white/15 bg-black/20">
+                <button type="button" onClick={handleSaveWatchlist} className="flex h-[3.3rem] w-[17.6rem] shrink-0 cursor-pointer items-center justify-center gap-3 rounded-full border border-white/15 bg-black/20">
                   <Icon>
                     <path d="M13 4H6v17l6-4 6 4V11M18 2v6M15 5h6"/>
                   </Icon>
                   Save to Watchlist
                 </button>
               </div>
-              {watchlistMsg && <p className="mt-[0.8rem] text-[1rem] text-[#e9bcb9]">{watchlistMsg}</p>}
             </div>
           )}
 
@@ -424,6 +444,15 @@ export default function Home() {
     </main>
     {trailerOpen && (
       <TrailerModal title={movie?.title} trailer={trailer} loading={trailerLoading} error={trailerError} onClose={closeTrailer} />
+    )}
+
+    {/* Notifikasi Watchlist */}
+    {watchlistMsg && (
+    <div className="fixed left-1/2 top-[2rem] z-[60] -translate-x-1/2">
+        <div className={`toast-notif rounded-full border border-white/15 bg-[#2a0a0c]/95 px-6 py-3 text-[1.1rem] font-medium text-[#f8dcda] shadow-lg backdrop-blur-sm ${watchlistVisible ? "toast-notif-in" : "toast-notif-out"}`}>
+          {watchlistMsg}
+        </div>
+    </div>
     )}
     </>
   );
