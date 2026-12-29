@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useCallback, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useCallback, useState, } from "react";
 import { Instrument_Sans, Instrument_Serif } from "next/font/google";
 import Landing from "./landing";
 import TrailerModal from "./trailer-modal";
+import { useRouter } from "next/navigation";
 
 const sans = Instrument_Sans({ subsets: ["latin"] });
 const serif = Instrument_Serif({ subsets: ["Latin"], weight: "400" });
@@ -87,6 +88,37 @@ export default function Home() {
   const [trailerLoading, setTrailerLoading] = useState(false);
   const [trailerError, setTrailerError] = useState("");
   const trailerRequestIdRef = useRef(0);
+
+  const router = useRouter();
+  const [user, setUser] = useState(null);
+  const[watchlistMsg, setWatchlistMsg] = useState("");
+
+  useEffect(() => {
+    fetch("/api/auth/me", { cache: "no-store" })
+    .then((r) => r.json())
+    .then((d) => setUser(d.user))
+    .catch(() => {});
+  }, []);
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setUser(null);
+    router.refresh();
+  }
+
+  async function handleSaveWatchlist() {
+    if (!user) { router.push("/login?next=/"); return; }
+    if (!movie?.id) return;
+    setWatchlistMsg("");
+    const res = await fetch("/api/watchlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ movieId: movie.id }),
+    });
+    if (res.status === 401) { router.push("/login?next=/"); return; }
+    const data = await res.json().catch(() => ({}));
+    setWatchlistMsg(res.ok ? "Tersimpan ke watchlist" : (data.error || "Gagal menyimpan"));
+  }
 
   const closeTrailer = useCallback(() => {
     trailerRequestIdRef.current += 1;
@@ -250,6 +282,8 @@ export default function Home() {
       setError(err.message);
       setLoading(false);
     }
+
+    setWatchlistMsg("");
   }
 
   async function handleMerged() {
@@ -285,14 +319,18 @@ export default function Home() {
           <TypewriterTitle />
         </div>
 
-        <button className="flex h-[3.3rem] items-center gap-3 rounded-full border border-white/15 bg-black/20 pl-6 pr-[1.4rem] text-[1.15rem] font-medium">
-          <Icon className="h-[1.4rem] w-[1.4rem]">
-            <circle cx="12" cy="12" r="10" />
-            <circle cx="12" cy="10" r="3" />
-            <path d="M6.5 19c1-2.5 3-3.5 5.5-3.5s4.5 1 5.5 3.5" />
-          </Icon>
-          Profile
-        </button>
+        {user ? (
+            <div className="flex items-center gap-3">
+              <span className="text-[1.15rem] font-medium">{user.username}</span>
+              <button onClick={handleLogout} className="flex h-[3.3rem] items-center rounded-full border border-white/15 bg-black/20 px-5 text-[1.05rem] font-medium">Logout</button>
+            </div>
+          ) : (
+            <button onClick={() => router.push("/login?next=/")} className="flex h-[3.3rem] items-center gap-3 rounded-full border border-white/15 bg-black/20 pl-6 pr-[1.4rem] text-[1.15rem] font-medium">
+              <Icon className="h-[1.4rem] w-[1.4rem]"><circle cx="12" cy="12" r="10" /><circle cx="12" cy="10" r="3" /><path d="M6.5 19c1-2.5 3-3.5 5.5-3.5s4.5 1 5.5 3.5" /></Icon>
+              Login
+            </button>
+          )
+        }
       </header>
 
       {view === "landing" ? (
@@ -354,19 +392,22 @@ export default function Home() {
           {/* TOMBOL TRAILER & WATCHLIST */}
           {detailsMounted && (
             <div className="mt-[1.1rem] flex shrink-0 gap-3 text-[1.3rem] font-semibold" style={detailsStyle}>
-              <button type="button" onClick={handleOpenTrailer} className="flex h-[3.3rem] w-[15rem] cursor-pointer items-center justify-center gap-3 rounded-full border border-white/15 bg-white/10">
-                <Icon>
-                  <circle cx="12" cy="12" r="9"/>
-                  <path d="M10 8.5v7l5.5-3.5z" fill="currentColor" />
-                </Icon>
-                Watch Trailer
-              </button>
-              <button className="flex h-[3.3rem] w-[17.6rem] items-center justify-center gap-3 rounded-full border border-white/15 bg-black/20">
-                <Icon>
-                  <path d="M13 4H6v17l6-4 6 4V11M18 2v6M15 5h6"/>
-                </Icon>
-                Save to Watchlist
-              </button>
+              <div className="flex gap-3 text-[1.3rem] font-semibold">
+                <button type="button" onClick={handleOpenTrailer} className="flex h-[3.3rem] w-[15rem] cursor-pointer items-center justify-center gap-3 rounded-full border border-white/15 bg-white/10">
+                  <Icon>
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M10 8.5v7l5.5-3.5z" fill="currentColor" />
+                  </Icon>
+                  Watch Trailer
+                </button>
+                <button type="button" onClick={handleSaveWatchlist} className="flex h-[3.3rem] w-[17.6rem] items-center justify-center gap-3 rounded-full border border-white/15 bg-black/20">
+                  <Icon>
+                    <path d="M13 4H6v17l6-4 6 4V11M18 2v6M15 5h6"/>
+                  </Icon>
+                  Save to Watchlist
+                </button>
+              </div>
+              {watchlistMsg && <p className="mt-[0.8rem] text-[1rem] text-[#e9bcb9]">{watchlistMsg}</p>}
             </div>
           )}
 
