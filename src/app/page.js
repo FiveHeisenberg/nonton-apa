@@ -93,6 +93,7 @@ export default function Home() {
   const [user, setUser] = useState(null);
   const [watchlistMsg, setWatchlistMsg] = useState("");
   const [watchlistVisible, setWatchlistVisible] = useState(false);
+  const [watchlistTick, setWatchlistTick] = useState(0);
 
   const [watchlistSaving, setWatchlistSaving] = useState(false);
   const [savedMovieId, setSavedMovieId] = useState(null);
@@ -115,7 +116,28 @@ export default function Home() {
       clearTimeout(hideTimer);
       clearTimeout(clearTimer);
     };
-  }, [watchlistMsg]);
+  }, [watchlistMsg, watchlistTick]);
+
+  useEffect(() => {
+    if (!user || !movie?.id || loading) {
+      if (!user) setSavedMovieId(null);
+      return;
+    }
+
+    let cancelled = false;
+    fetch(`/api/watchlist?movieId=${movie.id}`, { cache: "no-store" })
+    .then((r) => r.json())
+    .then((d) => {
+      if (!cancelled) setSavedMovieId(d.saved ? movie.id : null);
+    })
+    .catch(() => {
+      if (!cancelled) setSavedMovieId(null);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, movie?.id, loading]);
 
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" })
@@ -127,12 +149,19 @@ export default function Home() {
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
+    setSavedMovieId(null);
     router.refresh();
   }
 
   async function handleSaveWatchlist() {
     if (!user) { router.push("/login?next=/"); return; }
     if (!movie?.id || watchlistSaving) return;
+
+    if (savedMovieId === movie.id) {
+      setWatchlistMsg("Film sudah ada di watchlist");
+      setWatchlistTick((t) => t + 1);
+      return;
+    }
 
     setWatchlistSaving(true);
     setWatchlistMsg("");
@@ -145,10 +174,17 @@ export default function Home() {
       });
       if (res.status === 401) { router.push("/login?next=/"); return; }
       const data = await res.json().catch(() => ({}));
-      if (res.ok) setSavedMovieId(movie.id);
-      setWatchlistMsg(res.ok ? "Tersimpan ke watchlist" : (data.error || "Gagal menyimpan"));
+      if (res.ok) {
+        setSavedMovieId(movie.id);
+        setWatchlistMsg(data.alreadySaved ? "Film sudah ada di watchlist" : "Tersimpan ke watchlist");
+        setWatchlistTick((t) => t + 1);
+      } else {
+        setWatchlistMsg(data.error || "Gagal menyimpan");
+        setWatchlistTick((t) => t + 1);
+      }
     } catch (err) {
       setWatchlistMsg(err.message || "Gagal menyimpan");
+      setWatchlistTick((t) => t + 1);
     } finally {
       setWatchlistSaving(false);
     }
@@ -281,6 +317,7 @@ export default function Home() {
 
     setLoading(true);
     setError("");
+    setSavedMovieId(null);
 
     const batchPromise = fetch(`/api/movie?count=${ROLL_BATCH_SIZE}`, {
       cache: "no-store",
