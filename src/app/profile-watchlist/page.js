@@ -1,0 +1,149 @@
+import Link from "next/link";
+import { Instrument_Sans, Instrument_Serif } from "next/font/google";
+
+const sans = Instrument_Sans({ subsets: ["latin"] });
+const serif = Instrument_Serif({ subsets: ["latin"], weight: "400" });
+
+// 1rem = 16px pada lebar desain (1544px), mengecil mengikuti layar
+const scaleCSS = `
+  html { font-size: clamp(12px, calc(100vw / 96.5), 16px); }
+  html, body { margin: 0; overflow-x: hidden; overflow-y: auto; }
+`;
+
+const background = `
+  radial-gradient(ellipse 36% 44% at 72% 21%, rgba(106, 17, 24, 0.95), transparent 100%),
+  radial-gradient(ellipse 34% 40% at 30% 74%, rgba(92, 14, 22, 0.95), transparent 100%),
+  linear-gradient(135deg, #170a09 0%, #330609 25%, #48090e 50%, #33070a 75%, #180a09 100%)
+`;
+
+const user = { name: "Reyy", email: "Reyza@gmail.com" };
+
+// Taruh gambar poster di folder public/posters/
+const watchlist = [
+  { id: 1, title: "Interstellar", director: "Christopher Nolan", genres: ["Sci-Fi", "Drama"], runtime: "2h 49m", rating: "8.7", year: 2014, poster: "/posters/interstellar.jpg" },
+  { id: 2, title: "The Dark Knight", director: "Christopher Nolan", genres: ["Action", "Crime"], runtime: "2h 32m", rating: "9.0", year: 2008, poster: "/posters/dark-knight.jpg" },
+  { id: 3, title: "Avengers: Infinity War", director: "Anthony & Joe Russo", genres: ["Action", "Sci-Fi"], runtime: "2h 29m", rating: "8.4", year: 2018, poster: "/posters/infinity-war.jpg" },
+];
+
+const roundButton =
+  "flex h-[3.3rem] w-[3.3rem] shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/20 transition-colors hover:bg-white/10";
+
+function Icon({ children, className = "h-5 w-5" }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      {children}
+    </svg>
+  );
+}
+
+function MovieRow({ movie, divided }) {
+  return (
+    <li className={`-mx-[1.2rem] flex items-center gap-[1.9rem] px-[1.2rem] py-[1.9rem] ${divided ? "rounded-[1.2rem] border-t border-white/20" : ""}`}>
+      <div
+        role="img"
+        aria-label={`Poster ${movie.title}`}
+        className="h-[12.75rem] w-[8.5rem] shrink-0 rounded-[0.85rem] border border-white/20 shadow-lg"
+        style={{ background: `url("${movie.poster}") center / cover, linear-gradient(to bottom, #6a1118, #1d0809)` }}
+      />
+
+      <div className="min-w-0 flex-1">
+        <h2 className={`${serif.className} m-0 text-[2.75rem] font-normal leading-[3rem] text-white`}>{movie.title}</h2>
+        <p className="mt-[0.3rem] text-[1.05rem] text-[#e9bcb9]">{movie.director}</p>
+
+        <div className="mt-[0.7rem] flex flex-wrap items-center gap-[0.35rem] text-[0.9rem] font-medium">
+          {movie.genres.map((genre) => (
+            <span key={genre} className="flex h-[1.95rem] items-center rounded-full border border-white/10 bg-white/10 px-[0.65rem]">
+              {genre}
+            </span>
+          ))}
+          <span className="ml-[0.3rem] text-[#e9bcb9]">{movie.runtime}</span>
+        </div>
+
+        <div className="mt-[0.7rem] flex items-center gap-[0.4rem] text-[0.9rem] font-semibold">
+          <span className="text-yellow-400">★</span>
+          <span>{movie.rating}</span>
+          <span className="ml-[0.25rem] text-[#e9bcb9]">• {movie.year}</span>
+        </div>
+      </div>
+
+      <div className="flex shrink-0 flex-col gap-[0.7rem]">
+        <button type="button" aria-label={`Tandai ${movie.title} sudah ditonton`} className={roundButton}>
+          <Icon>
+            <path d="M4 6h12M4 11h12M4 16h6M13 17l3 3 5-6" />
+          </Icon>
+        </button>
+        <button type="button" aria-label={`Hapus ${movie.title} dari watchlist`} className={roundButton}>
+          <Icon>
+            <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+          </Icon>
+        </button>
+      </div>
+    </li>
+  );
+}
+
+export default function ProfilePage() {
+  return (
+    <>
+      <style>{scaleCSS}</style>
+
+      <main className={`${sans.className} flex min-h-dvh w-full flex-col text-[#f8dcda]`} style={{ background }}>
+        {/* HEADER */}
+        <header className="flex w-full items-center justify-between px-[4.5rem] pt-[1.4rem]">
+          <div className="flex items-center gap-[1.25rem]">
+            <Link href="/" aria-label="Kembali ke beranda" className={roundButton}>
+              <Icon>
+                <path d="M19 12H5M11 6l-6 6 6 6" />
+              </Icon>
+            </Link>
+          </div>
+        </header>
+
+        <div className="mx-auto w-full max-w-[53.5rem] px-[1.2rem]">
+          {/* PROFIL */}
+          <section className="flex flex-wrap items-center justify-between gap-4 border-b border-white/20 pb-[2rem] pt-[2.8rem]">
+            <div>
+              <h1 className={`${serif.className} m-0 text-[3.8rem] font-normal leading-[3.8rem] text-white`}>{user.name}</h1>
+              <p className="mt-[0.7rem] text-[1.05rem] text-[#e9bcb9]">{user.email}</p>
+            </div>
+
+            <div className="flex items-center gap-[0.7rem]">
+              <span className="flex h-[1.95rem] items-center gap-2 rounded-full border border-white/15 bg-white/10 px-[1.35rem] text-[0.9rem] font-medium">
+                <Icon className="h-[0.85rem] w-[0.85rem] text-[#ff9d96]">
+                  <path fill="currentColor" d="M7 4h10v16l-5-4-5 4z" />
+                </Icon>
+                {watchlist.length} Watchlist
+              </span>
+              <button type="button" aria-label="Edit profil" className={roundButton}>
+                <Icon>
+                  <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />
+                </Icon>
+              </button>
+            </div>
+          </section>
+
+          {/* TAB (statis) */}
+          <nav className="flex justify-center gap-[1.8rem] pt-[1.9rem] text-[1.15rem] font-semibold">
+            <button type="button" aria-current="page" className="cursor-pointer border-b-2 border-white px-[0.6rem] pb-[0.8rem] text-white">
+              Watchlist
+            </button>
+            <button type="button" className="cursor-pointer border-b-2 border-transparent px-[0.6rem] pb-[0.8rem] text-[#e9bcb9] hover:text-white">
+              Already Watched
+            </button>
+          </nav>
+
+          {/* DAFTAR FILM */}
+          <ul className="m-0 mt-[1.9rem] list-none p-0">
+            {watchlist.map((movie, i) => (
+              <MovieRow key={movie.id} movie={movie} divided={i > 0} />
+            ))}
+          </ul>
+        </div>
+
+        <p className="mt-auto px-4 pb-[1.1rem] pt-[3.7rem] text-center text-[0.9rem] font-medium text-[#e9bcb9]">
+          Tandai film yang sudah ditonton untuk memindahkannya ke Already Watched
+        </p>
+      </main>
+    </>
+  );
+}

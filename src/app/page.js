@@ -430,10 +430,13 @@ export default function Home() {
                   <button
                     type="button"
                     role="menuitem"
-                    onClick={() => setProfileOpen(false)}
+                    onClick={() => {
+                      setProfileOpen(false);
+                      router.push("/profile-watchlist");
+                    }}
                     className="flex w-full cursor-pointer items-center px-5 py-3 text-left text-[1.2rem] font-medium text-[#f8dcda] hover:bg-white/10"
                   >
-                    Profile
+                    Profile & Watchlist
                   </button>
                   <button
                     type="button"
