@@ -94,14 +94,17 @@ export default function Home() {
   const [watchlistMsg, setWatchlistMsg] = useState("");
   const [watchlistVisible, setWatchlistVisible] = useState(false);
 
+  const [watchlistSaving, setWatchlistSaving] = useState(false);
+  const [savedMovieId, setSavedMovieId] = useState(null);
+
   // Notif Watchlist
   useEffect(() => {
     if (!watchlistMsg) return;
 
-    setDetailsVisible(true);
+    setWatchlistVisible(true);
 
     const hideTimer = setTimeout(() => {
-      setDetailsVisible(false);
+      setWatchlistVisible(false);
     }, 2200);
 
     const clearTimer = setTimeout(() => {
@@ -129,16 +132,26 @@ export default function Home() {
 
   async function handleSaveWatchlist() {
     if (!user) { router.push("/login?next=/"); return; }
-    if (!movie?.id) return;
+    if (!movie?.id || watchlistSaving) return;
+
+    setWatchlistSaving(true);
     setWatchlistMsg("");
-    const res = await fetch("/api/watchlist", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ movieId: movie.id, title: movie.title }),
-    });
-    if (res.status === 401) { router.push("/login?next=/"); return; }
-    const data = await res.json().catch(() => ({}));
-    setWatchlistMsg(res.ok ? "Tersimpan ke watchlist" : (data.error || "Gagal menyimpan"));
+    setWatchlistVisible(false);
+    try {
+      const res = await fetch("/api/watchlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ movieId: movie.id, title: movie.title }),
+      });
+      if (res.status === 401) { router.push("/login?next=/"); return; }
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) setSavedMovieId(movie.id);
+      setWatchlistMsg(res.ok ? "Tersimpan ke watchlist" : (data.error || "Gagal menyimpan"));
+    } catch (err) {
+      setWatchlistMsg(err.message || "Gagal menyimpan");
+    } finally {
+      setWatchlistSaving(false);
+    }
   }
 
   const closeTrailer = useCallback(() => {
@@ -305,6 +318,7 @@ export default function Home() {
     }
 
     setWatchlistMsg("");
+    setWatchlistVisible(false);
   }
 
   async function handleMerged() {
@@ -421,11 +435,23 @@ export default function Home() {
                   </Icon>
                   Watch Trailer
                 </button>
-                <button type="button" onClick={handleSaveWatchlist} className="flex h-[3.3rem] w-[17.6rem] shrink-0 cursor-pointer items-center justify-center gap-3 rounded-full border border-white/15 bg-black/20">
-                  <Icon>
-                    <path d="M13 4H6v17l6-4 6 4V11M18 2v6M15 5h6"/>
-                  </Icon>
-                  Save to Watchlist
+                
+                <button type="button" onClick={handleSaveWatchlist} disabled={watchlistSaving} className="flex h-[3.3rem] w-[17.6rem] shrink-0 cursor-pointer items-center justify-center gap-3 rounded-full border border-white/15 bg-black/20 disabled:cursor-wait disabled:opacity-70">
+                  {watchlistSaving ? (
+                    <Icon className="h-6 w-6 animate-spin">
+                        <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                    </Icon>
+                    ) : (
+                    <Icon className={`h-6 w-6 ${savedMovieId === movie?.id && movie?.id != null ? "text-white" : ""}`}>
+                      {savedMovieId === movie?.id && movie?.id != null ? (
+                        <path fill="currentColor" stroke="none" d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4V4z" />
+                      ) : (
+                        <path d="M13 4H6v17l6-4 6 4V11M18 2v6M15 5h6" />
+                      )}
+                    </Icon>
+                    )
+                  }
+                  Save to Watchlist 
                 </button>
               </div>
             </div>
