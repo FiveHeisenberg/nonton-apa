@@ -97,6 +97,8 @@ export default function Home() {
 
   const [watchlistSaving, setWatchlistSaving] = useState(false);
   const [savedMovieId, setSavedMovieId] = useState(null);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef(null);
 
   // Notif Watchlist
   useEffect(() => {
@@ -146,10 +148,22 @@ export default function Home() {
     .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (!profileOpen) return;
+    function onPointerDown(e) {
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setProfileOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [profileOpen]);
+
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
     setSavedMovieId(null);
+    setProfileOpen(false);
     router.refresh();
   }
 
@@ -392,9 +406,45 @@ export default function Home() {
         </div>
 
         {user ? (
-            <div className="flex items-center gap-3">
-              <span className="text-[1.15rem] font-medium">{user.username}</span>
-              <button onClick={handleLogout} className="flex h-[3.3rem] items-center rounded-full border border-white/15 bg-black/20 px-5 text-[1.05rem] font-medium">Logout</button>
+            <div ref={profileRef}>
+              <button
+                type="button"
+                aria-label="Buka menu profil"
+                aria-haspopup="menu"
+                aria-expanded={profileOpen}
+                onClick={() => setProfileOpen((v) => !v)}
+                className="flex h-[3.8rem] w-[3.8rem] cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/20"
+              >
+                <Icon className="h-[1.8rem] w-[1.8rem]">
+                  <circle cx="12" cy="12" r="10" />
+                  <circle cx="12" cy="10" r="3" />
+                  <path d="M6.5 19c1-2.5 3-3.5 5.5-3.5s4.5 1 5.5 3.5" />
+                </Icon>
+              </button>
+
+              {profileOpen && (
+                <div
+                  role="menu"
+                  className="fixed right-[4.75rem] top-[6.2rem] z-50 min-w-[14rem] overflow-hidden rounded-[1rem] border border-white/15 bg-[#2a0a0c]/95 py-2 shadow-lg backdrop-blur-sm"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex w-full cursor-pointer items-center px-5 py-3 text-left text-[1.2rem] font-medium text-[#f8dcda] hover:bg-white/10"
+                  >
+                    Profile
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { setProfileOpen(false); handleLogout(); }}
+                    className="flex w-full cursor-pointer items-center px-5 py-3 text-left text-[1.2rem] font-medium text-[#f8dcda] hover:bg-white/10"
+                  >
+                    Logout
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <button onClick={() => router.push("/login?next=/")} className="flex h-[3.3rem] items-center gap-3 rounded-full border border-white/15 bg-black/20 pl-6 pr-[1.4rem] text-[1.15rem] font-medium">
