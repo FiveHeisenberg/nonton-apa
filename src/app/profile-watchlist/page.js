@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Instrument_Sans, Instrument_Serif } from "next/font/google";
 
@@ -15,8 +18,6 @@ const background = `
   radial-gradient(ellipse 34% 40% at 30% 74%, rgba(92, 14, 22, 0.95), transparent 100%),
   linear-gradient(135deg, #170a09 0%, #330609 25%, #48090e 50%, #33070a 75%, #180a09 100%)
 `;
-
-const user = { name: "Reyy", email: "Reyza@gmail.com" };
 
 // Taruh gambar poster di folder public/posters/
 const watchlist = [
@@ -83,6 +84,24 @@ function MovieRow({ movie, divided }) {
 }
 
 export default function ProfilePage() {
+  const [user, setUser] = useState(null);
+  const [watchlistCount, setWatchlistCount] = useState(0);
+
+  useEffect(() => {
+    fetch("/api/watchlist", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setWatchlistCount(d.count ?? 0))
+      .catch(() => setWatchlistCount(0));
+  }, []);
+
+  useEffect(() => {
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setUser(d.user))
+      .catch(() => setUser(null));
+  }, []);
+  
+
   return (
     <>
       <style>{scaleCSS}</style>
@@ -103,8 +122,8 @@ export default function ProfilePage() {
           {/* PROFIL */}
           <section className="flex flex-wrap items-center justify-between gap-4 border-b border-white/20 pb-[2rem] pt-[2.8rem]">
             <div>
-              <h1 className={`${serif.className} m-0 text-[3.8rem] font-normal leading-[3.8rem] text-white`}>{user.name}</h1>
-              <p className="mt-[0.7rem] text-[1.05rem] text-[#e9bcb9]">{user.email}</p>
+              <h1 className={`${serif.className} m-0 text-[3.8rem] font-normal leading-[3.8rem] text-white`}>{user?.username || "Profile"}</h1>
+              <p className="mt-[0.7rem] text-[1.05rem] text-[#e9bcb9]">{user?.email || "-"}</p>
             </div>
 
             <div className="flex items-center gap-[0.7rem]">
@@ -112,7 +131,7 @@ export default function ProfilePage() {
                 <Icon className="h-[0.85rem] w-[0.85rem] text-[#ff9d96]">
                   <path fill="currentColor" d="M7 4h10v16l-5-4-5 4z" />
                 </Icon>
-                {watchlist.length} Watchlist
+                {watchlistCount} Watchlist
               </span>
               <button type="button" aria-label="Edit profil" className={roundButton}>
                 <Icon>

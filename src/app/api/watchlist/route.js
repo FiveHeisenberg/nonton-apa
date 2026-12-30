@@ -22,7 +22,7 @@ export async function POST(request) {
     
         const db = getDb();
         const [exists] = await db.query(
-            "SELECT 1 FROM tb_watchlist WHERE id_user = ? AND id_movie = ? LIMIT 1",
+            "SELECT 1 FROM tb_user_movie WHERE id_user = ? AND id_movie = ? LIMIT 1",
             [session.sub, movieId]
         );
         if (exists.length > 0) {
@@ -34,7 +34,7 @@ export async function POST(request) {
             [movieId, title]
         );
         await db.query(
-            "INSERT INTO tb_watchlist (id_user, id_movie) VALUES (?, ?) ON DUPLICATE KEY UPDATE id_movie = VALUES(id_movie)",
+            "INSERT INTO tb_user_movie (id_user, id_movie, status) VALUES (?, ?, 'watchlist') ON DUPLICATE KEY UPDATE status = 'watchlist', watched_at = NULL, added_at = CURRENT_TIMESTAMP",
             [session.sub, movieId]
         );
     
@@ -52,23 +52,25 @@ export async function GET(request) {
         const session = await getSession();
         if (!session) {
             return NextResponse.json(
-                { saved: false },
+                { saved: false, cound: 0 },
                 { status: 401 }
             );
         }
 
+        const db = getDb();
         const { searchParams } = new URL(request.url);
         const movieId = Number(searchParams.get("movieId"));
+
         if (!movieId) {
-            return NextResponse.json(
-                { saved:false },
-                { status: 400 }
+            const [rows] = await db.query(
+                "SELECT COUNT(*) AS count FROM tb_user_movie WHERE id_user = ? AND status = 'watchlist'",
+                [session.sub]
             );
+            return NextResponse.json({ count: Number(rows[0].count) });
         }
 
-        const db = getDb();
         const [rows] = await db.query(
-            "SELECT 1 FROM tb_watchlist WHERE id_user = ? AND id_movie = ? LIMIT 1",
+            "SELECT 1 FROM tb_user_movie WHERE id_user = ? AND id_movie = ? AND status = 'watchlist' LIMIT 1",
             [session.sub, movieId]
         );
 
