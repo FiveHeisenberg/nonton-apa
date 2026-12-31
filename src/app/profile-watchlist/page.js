@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { Instrument_Sans, Instrument_Serif } from "next/font/google";
+import EditProfileModal from "./edit-profile-modal";
 
 const sans = Instrument_Sans({ subsets: ["latin"] });
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400" });
@@ -86,6 +87,7 @@ function MovieRow({ movie, divided }) {
 export default function ProfilePage() {
   const [user, setUser] = useState(null);
   const [watchlistCount, setWatchlistCount] = useState(0);
+  const [editOpen, setEditOpen] = useState(false);
 
   useEffect(() => {
     fetch("/api/watchlist", { cache: "no-store" })
@@ -133,7 +135,7 @@ export default function ProfilePage() {
                 </Icon>
                 {watchlistCount} Watchlist
               </span>
-              <button type="button" aria-label="Edit profil" className={roundButton}>
+              <button type="button" aria-label="Edit profil" onClick={() => setEditOpen(true)} className={roundButton}>
                 <Icon>
                   <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />
                 </Icon>
@@ -163,6 +165,10 @@ export default function ProfilePage() {
           Tandai film yang sudah ditonton untuk memindahkannya ke Already Watched
         </p>
       </main>
+
+      {editOpen && (
+        <EditProfileModal user={user} onClose={() => setEditOpen(false)} onSaved={(updated) => setUser(updated)}/>
+      )}
     </>
   );
 }

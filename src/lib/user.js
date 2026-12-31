@@ -26,3 +26,11 @@ export async function createUser({ username, email, passwordHash }) {
   );
   return result.insertId;
 }
+
+export async function updateUser(idUser, {username, email, passwordHash}) {
+  const db = getDb();
+  await db.query(
+    "UPDATE tb_user SET username = ?, email = ?, password = COALESCE(?, password) WHERE id_user = ?",
+    [username, email, passwordHash ?? null, idUser]
+  );
+}
