@@ -173,3 +173,54 @@ export async function DELETE(request) {
         );
     }
 }
+
+export async function PATCH(request) {
+    try {
+        const session = await getSession();
+        if (!session) {
+            return NextResponse.json(
+                { error: "Unauthorized" },
+                { status: 401 }
+            );
+        }
+
+        const { movieId, status } = await request.json();
+        const id = Number(movieId);
+        if (!id) {
+            return NextResponse.json(
+                { error: "Data film tidak valid" },
+                { status: 400 }
+            );
+        }
+        if (status !== "watched" && status !== "watchlist") {
+            return NextResponse.json(
+                { error: "Status tidak valid" },
+                { status: 400 }
+            );
+        }
+
+        const db = getDb();
+        const [result] = await db.query(
+            `UPDATE tb_user_movie
+            SET status = ?,
+                watched_at = CASE WHEN ? = 'watched'
+            THEN CURRENT_TIMESTAMP ELSE NULL END
+            WHERE id_user = ? AND id_movie = ?`,
+            [status, status, session.sub, id]
+        );
+
+        if (result.affectedRows === 0) {
+            return NextResponse.json(
+                { error: "Film tidak ditemukan" },
+                { status: 404 }
+            );
+        }
+
+        return NextResponse.json({ ok: true });
+    } catch (e) {
+        return NextResponse.json(
+            { error: e.message || "Gagal memperbarui status" },
+            { status: 500 }
+        );
+    }
+}

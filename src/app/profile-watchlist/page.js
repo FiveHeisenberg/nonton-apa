@@ -32,9 +32,9 @@ function Icon({ children, className = "h-5 w-5" }) {
   );
 }
 
-function MovieRow({ movie, divided, deleting, onDelete }) {
+function MovieRow({ movie, divided, deleting, onDelete, marking, onMarkWatched, watched }) {
   return (
-    <li className={`-mx-[1.2rem] flex items-center gap-[1.9rem] px-[1.2rem] py-[1.9rem] ${divided ? "rounded-[1.2rem] border-t border-white/20" : ""}`}>
+    <li className={`-mx-[1.2rem] flex items-center gap-[1.9rem] px-[1.2rem] py-[1.9rem] transition-colors duration-300 ${divided ? "rounded-[1.2rem] border-t border-white/20" : ""} ${watched ? "watchlist-watched-out bg-green-900/10" : ""}`}>
       {/* POSTER */}
       <div
         role="img"
@@ -70,12 +70,28 @@ function MovieRow({ movie, divided, deleting, onDelete }) {
 
       {/* TOMBOL - TOMBOL */}
       <div className="flex shrink-0 flex-col gap-[0.7rem]">
-        <button type="button" aria-label={`Tandai ${movie.title} sudah ditonton`} className={roundButton}>
-          <Icon>
-            <path d="M4 6h12M4 11h12M4 16h6M13 17l3 3 5-6" />
-          </Icon>
+        <button
+          type="button"
+          aria-label={`Tandai ${movie.title} sudah ditonton`}
+          onClick={onMarkWatched}
+          disabled={marking || deleting || watched}
+          className={`${roundButton} disabled:cursor-wait disabled:opacity-50 ${watched ? "border-green-400/40 bg-green-900/30 text-green-300" : ""}`}
+        >
+          {marking ? (
+            <Icon className="h-5 w-5 animate-spin">
+              <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+            </Icon>
+          ) : watched ? (
+            <Icon className="h-5 w-5">
+              <path d="M20 6 9 17l-5-5" />
+            </Icon>
+          ) : (
+            <Icon>
+              <path d="M4 6h12M4 11h12M4 16h6M13 17l3 3 5-6" />
+            </Icon>
+          )}
         </button>
-        <button type="button" aria-label={`Hapus ${movie.title} dari watchlist`} onClick={onDelete} disabled={deleting} className={`${roundButton} disabled:cursor-wait disabled:opacity-50`}>
+        <button type="button" aria-label={`Hapus ${movie.title} dari watchlist`} onClick={onDelete} disabled={deleting || marking || watched} className={`${roundButton} disabled:cursor-wait disabled:opacity-50`}>
           <Icon>
             <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
           </Icon>
@@ -93,6 +109,8 @@ export default function ProfilePage() {
   const [deletingId, setDeletingId] = useState(null);
   const [loadingWatchlist, setLoadingWatchlist] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [markingId, setMarkingId] = useState(null);
+  const [watchedId, setWatchedId] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -142,6 +160,27 @@ export default function ProfilePage() {
     }
   }
   
+  async function handleMarkWatched(movieId) {
+    setMarkingId(movieId);
+    try {
+      const response = await fetch("/api/watchlist", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ movieId, status: "watched" }),
+      });
+
+      if (!response.ok) return;
+      setMarkingId(null);
+      setWatchedId(movieId);
+      setTimeout(() => {
+        setWatchlistItems((items) => items.filter((m) => m.id !== movieId));
+        setWatchlistCount((c) => Math.max(0, c - 1));
+        setWatchedId((current) => (current === movieId ? null : current));
+      }, 420);
+    } finally {
+      setMarkingId((current) => (current === movieId ? null : current));
+    }
+  }
 
   return (
     <>
@@ -207,12 +246,15 @@ export default function ProfilePage() {
           ) : (
             <ul className="m-0 mt-[1.9rem] list-none p-0">
               {watchlistItems.map((movie, i) => (
-                <MovieRow 
-                  key={movie.id} 
-                  movie={movie} 
-                  divided={i > 0} 
-                  deleting={deletingId === movie.id} 
-                  onDelete={() => setDeleteTarget(movie)} 
+                <MovieRow
+                  key={movie.id}
+                  movie={movie}
+                  divided={i > 0}
+                  deleting={deletingId === movie.id}
+                  onDelete={() => setDeleteTarget(movie)}
+                  marking={markingId === movie.id}
+                  onMarkWatched={() => handleMarkWatched(movie.id)}
+                  watched={watchedId === movie.id}
                 />
               ))}
             </ul>
