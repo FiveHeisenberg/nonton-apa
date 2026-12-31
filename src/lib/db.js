@@ -16,7 +16,7 @@ export function getDb() {
             password: process.env.TIDB_PASSWORD,
             database: process.env.TIDB_DATABASE,
             ssl: {
-                ca: ca,
+                ca,
                 minVersion: "TLSv1.2",
                 rejectUnauthorized: true,
             },
