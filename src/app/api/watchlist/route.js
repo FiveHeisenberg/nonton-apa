@@ -80,6 +80,7 @@ export async function GET(request) {
         const db = getDb();
         const { searchParams } = new URL(request.url);
         const movieId = Number(searchParams.get("movieId"));
+        const status = searchParams.get("status") === "watched" ? "watched" : "watchlist";
 
         if (movieId) {
             const [rows] = await db.query(
@@ -93,9 +94,9 @@ export async function GET(request) {
             `SELECT um.id_movie, m.movie_name
             FROM tb_user_movie um
             JOIN tb_movie m ON m.id_movie = um.id_movie
-            WHERE um.id_user = ? AND um.status = 'watchlist'
-            ORDER BY um.added_at ASC`,
-            [session.sub]
+            WHERE um.id_user = ? AND um.status = ?
+            ORDER BY ${status === "watched" ? "um.watched_at DESC" : "um.added_at ASC"}`,
+            [session.sub, status]
         );
 
         const apiKey = process.env.TMDB_API_KEY;
@@ -161,7 +162,7 @@ export async function DELETE(request) {
 
         const db = getDb();
         await db.query(
-            "DELETE FROM tb_user_movie WHERE id_user = ? AND id_movie = ? AND status = 'watchlist'",
+            "DELETE FROM tb_user_movie WHERE id_user = ? AND id_movie = ?",
             [session.sub, movieId]
         );
 

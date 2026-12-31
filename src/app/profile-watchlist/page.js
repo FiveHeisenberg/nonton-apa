@@ -70,32 +70,36 @@ function MovieRow({ movie, divided, deleting, onDelete, marking, onMarkWatched, 
 
       {/* TOMBOL - TOMBOL */}
       <div className="flex shrink-0 flex-col gap-[0.7rem]">
-        <button
-          type="button"
-          aria-label={`Tandai ${movie.title} sudah ditonton`}
-          onClick={onMarkWatched}
-          disabled={marking || deleting || watched}
-          className={`${roundButton} disabled:cursor-wait disabled:opacity-50 ${watched ? "border-green-400/40 bg-green-900/30 text-green-300" : ""}`}
-        >
-          {marking ? (
-            <Icon className="h-5 w-5 animate-spin">
-              <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-            </Icon>
-          ) : watched ? (
-            <Icon className="h-5 w-5">
-              <path d="M20 6 9 17l-5-5" />
-            </Icon>
-          ) : (
+        {onMarkWatched && (
+          <button
+            type="button"
+            aria-label={`Tandai ${movie.title} sudah ditonton`}
+            onClick={onMarkWatched}
+            disabled={marking || deleting || watched}
+            className={`${roundButton} disabled:cursor-wait disabled:opacity-50 ${watched ? "border-green-400/40 bg-green-900/30 text-green-300" : ""}`}
+          >
+            {marking ? (
+              <Icon className="h-5 w-5 animate-spin">
+                <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+              </Icon>
+            ) : watched ? (
+              <Icon className="h-5 w-5">
+                <path d="M20 6 9 17l-5-5" />
+              </Icon>
+            ) : (
+              <Icon>
+                <path d="M4 6h12M4 11h12M4 16h6M13 17l3 3 5-6" />
+              </Icon>
+            )}
+          </button>
+        )}
+        {onDelete && (
+          <button type="button" aria-label={`Hapus ${movie.title} dari watchlist`} onClick={onDelete} disabled={deleting || marking || watched} className={`${roundButton} disabled:cursor-wait disabled:opacity-50`}>
             <Icon>
-              <path d="M4 6h12M4 11h12M4 16h6M13 17l3 3 5-6" />
+              <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
             </Icon>
-          )}
-        </button>
-        <button type="button" aria-label={`Hapus ${movie.title} dari watchlist`} onClick={onDelete} disabled={deleting || marking || watched} className={`${roundButton} disabled:cursor-wait disabled:opacity-50`}>
-          <Icon>
-            <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
-          </Icon>
-        </button>
+          </button>
+        )}
       </div>
     </li>
   );
@@ -111,21 +115,22 @@ export default function ProfilePage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [markingId, setMarkingId] = useState(null);
   const [watchedId, setWatchedId] = useState(null);
+  const [activeTab, setActiveTab] = useState("watchlist");
 
   useEffect(() => {
     let cancelled = false;
     setLoadingWatchlist(true);
-    fetch("/api/watchlist", { cache: "no-store" })
+    fetch(`/api/watchlist?status=${activeTab}`, { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
         if (cancelled) return;
         setWatchlistItems(d.items ?? []);
-        setWatchlistCount((d.items ?? []).length);
+        if (activeTab === "watchlist") setWatchlistCount((d.items ?? []).length);
       })
       .catch(() => {
         if (cancelled) return;
         setWatchlistItems([]);
-        setWatchlistCount(0);
+        if (activeTab === "watchlist") setWatchlistCount(0);
       })
       .finally(() => {
         if (!cancelled) setLoadingWatchlist(false);
@@ -133,7 +138,7 @@ export default function ProfilePage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [activeTab]);
 
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" })
@@ -150,11 +155,11 @@ export default function ProfilePage() {
       const response = await fetch(`/api/watchlist?movieId=${movieId}`, {
         method: "DELETE",
       });
-      
+
       if (!response.ok) return;
       setWatchlistItems((items) => items.filter((m) => m.id !== movieId));
-      setWatchlistCount((c) => Math.max(0, c - 1));
-      setDeleteTarget(null)
+      if (activeTab === "watchlist") setWatchlistCount((c) => Math.max(0, c - 1));
+      setDeleteTarget(null);
     } finally {
       setDeletingId(null);
     }
@@ -223,10 +228,20 @@ export default function ProfilePage() {
 
           {/* TAB (statis) */}
           <nav className="flex justify-center gap-[1.8rem] pt-[1.9rem] text-[1.15rem] font-semibold">
-            <button type="button" aria-current="page" className="cursor-pointer border-b-2 border-white px-[0.6rem] pb-[0.8rem] text-white">
+            <button
+              type="button"
+              aria-current={activeTab === "watchlist" ? "page" : undefined}
+              onClick={() => setActiveTab("watchlist")}
+              className={`cursor-pointer border-b-2 px-[0.6rem] pb-[0.8rem] ${activeTab === "watchlist" ? "border-white text-white" : "border-transparent text-[#e9bcb9] hover:text-white"}`}
+            >
               Watchlist
             </button>
-            <button type="button" className="cursor-pointer border-b-2 border-transparent px-[0.6rem] pb-[0.8rem] text-[#e9bcb9] hover:text-white">
+            <button
+              type="button"
+              aria-current={activeTab === "watched" ? "page" : undefined}
+              onClick={() => setActiveTab("watched")}
+              className={`cursor-pointer border-b-2 px-[0.6rem] pb-[0.8rem] ${activeTab === "watched" ? "border-white text-white" : "border-transparent text-[#e9bcb9] hover:text-white"}`}
+            >
               Already Watched
             </button>
           </nav>
@@ -237,11 +252,11 @@ export default function ProfilePage() {
               <Icon className="h-8 w-8 animate-spin">
                 <path d="M21 12a9 9 0 1 1-6.219-8.56" />
               </Icon>
-              <p className="m-0 text-[1.05rem]">Memuat watchlist...</p>
+              <p className="m-0 text-[1.05rem]">{activeTab === "watched" ? "Memuat already watched..." : "Memuat watchlist..."}</p>
             </div>
           ) : watchlistItems.length === 0 ? (
             <p className="mt-[2.5rem] text-center text-[1.05rem] text-[#e9bcb9]">
-              Belum ada film di watchlist.
+              {activeTab === "watched" ? "Belum ada film yang sudah ditonton." : "Belum ada film di watchlist."}
             </p>
           ) : (
             <ul className="m-0 mt-[1.9rem] list-none p-0">
@@ -251,9 +266,9 @@ export default function ProfilePage() {
                   movie={movie}
                   divided={i > 0}
                   deleting={deletingId === movie.id}
-                  onDelete={() => setDeleteTarget(movie)}
+                  onDelete={activeTab === "watchlist" ? () => setDeleteTarget(movie) : undefined}
                   marking={markingId === movie.id}
-                  onMarkWatched={() => handleMarkWatched(movie.id)}
+                  onMarkWatched={activeTab === "watchlist" ? () => handleMarkWatched(movie.id) : undefined}
                   watched={watchedId === movie.id}
                 />
               ))}
