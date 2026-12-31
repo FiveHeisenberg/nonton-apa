@@ -139,3 +139,37 @@ export async function GET(request) {
         );
     }
 }
+
+export async function DELETE(request) {
+    try {
+        const session = await getSession();
+        if (!session) {
+            return NextResponse.json(
+                { error: "Unauthorized" },
+                { status: 401 }
+            );
+        }
+
+        const { searchParams } = new URL(request.url);
+        const movieId = Number(searchParams.get("movieId"));
+        if (!movieId) {
+            return NextResponse.json(
+                { error: "Data film tidak valid" },
+                { status: 400 }
+            );
+        }
+
+        const db = getDb();
+        await db.query(
+            "DELETE FROM tb_user_movie WHERE id_user = ? AND id_movie = ? AND status = 'watchlist'",
+            [session.sub, movieId]
+        );
+
+        return NextResponse.json({ ok: true });
+    } catch (e) {
+        return NextResponse.json(
+            { error: e.message || "Gagal menghapus" },
+            { status: 500 }
+        );
+    }
+}

@@ -4,6 +4,7 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { Instrument_Sans, Instrument_Serif } from "next/font/google";
 import EditProfileModal from "./edit-profile-modal";
+import DeleteWatchlistModal from "./delete-watchlist-modal";
 
 const sans = Instrument_Sans({ subsets: ["latin"] });
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400" });
@@ -31,9 +32,10 @@ function Icon({ children, className = "h-5 w-5" }) {
   );
 }
 
-function MovieRow({ movie, divided }) {
+function MovieRow({ movie, divided, deleting, onDelete }) {
   return (
     <li className={`-mx-[1.2rem] flex items-center gap-[1.9rem] px-[1.2rem] py-[1.9rem] ${divided ? "rounded-[1.2rem] border-t border-white/20" : ""}`}>
+      {/* POSTER */}
       <div
         role="img"
         aria-label={`Poster ${movie.title}`}
@@ -42,9 +44,13 @@ function MovieRow({ movie, divided }) {
       />
 
       <div className="min-w-0 flex-1">
+        {/* JUDUL FILM */}
         <h2 className={`${serif.className} m-0 text-[2.75rem] font-normal leading-[3rem] text-white`}>{movie.title}</h2>
+
+        {/* DIRECTOR */}
         <p className="mt-[0.3rem] text-[1.05rem] text-[#e9bcb9]">{movie.director}</p>
 
+        {/* GENRE DAN DURASI FILM */}
         <div className="mt-[0.7rem] flex flex-wrap items-center gap-[0.35rem] text-[0.9rem] font-medium">
           {movie.genres.map((genre) => (
             <span key={genre} className="flex h-[1.95rem] items-center rounded-full border border-white/10 bg-white/10 px-[0.65rem]">
@@ -54,6 +60,7 @@ function MovieRow({ movie, divided }) {
           <span className="ml-[0.3rem] text-[#e9bcb9]">{movie.runtime}</span>
         </div>
 
+        {/* RATING DAN TAHUN RILIS */}
         <div className="mt-[0.7rem] flex items-center gap-[0.4rem] text-[0.9rem] font-semibold">
           <span className="text-yellow-400">★</span>
           <span>{movie.rating}</span>
@@ -61,13 +68,14 @@ function MovieRow({ movie, divided }) {
         </div>
       </div>
 
+      {/* TOMBOL - TOMBOL */}
       <div className="flex shrink-0 flex-col gap-[0.7rem]">
         <button type="button" aria-label={`Tandai ${movie.title} sudah ditonton`} className={roundButton}>
           <Icon>
             <path d="M4 6h12M4 11h12M4 16h6M13 17l3 3 5-6" />
           </Icon>
         </button>
-        <button type="button" aria-label={`Hapus ${movie.title} dari watchlist`} className={roundButton}>
+        <button type="button" aria-label={`Hapus ${movie.title} dari watchlist`} onClick={onDelete} disabled={deleting} className={`${roundButton} disabled:cursor-wait disabled:opacity-50`}>
           <Icon>
             <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
           </Icon>
@@ -82,7 +90,9 @@ export default function ProfilePage() {
   const [watchlistItems, setWatchlistItems] = useState([]);
   const [watchlistCount, setWatchlistCount] = useState(0);
   const [editOpen, setEditOpen] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [loadingWatchlist, setLoadingWatchlist] = useState(true);
+  const [deleteTarget, setDeletetarget] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -113,6 +123,24 @@ export default function ProfilePage() {
       .then((d) => setUser(d.user))
       .catch(() => setUser(null));
   }, []);
+
+  async function handleDeleteWatchlist() {
+    if (!deleteTarget) return;
+    const movieId = deleteTarget.id;
+    setDeletingId(movieId);
+    try {
+      const response = await fetch(`/api/watchlist?movieId=${movieId}`, {
+        method: "DELETE",
+      });
+      
+      if (!response.ok) return;
+      setWatchlistItems((items) => items.filter((m) => m.id !== movieId));
+      setWatchlistCount((c) => Math.max(0, c - 1));
+      setDeletetarget(null)
+    } finally {
+      setDeletingId(null);
+    }
+  }
   
 
   return (
@@ -179,7 +207,13 @@ export default function ProfilePage() {
           ) : (
             <ul className="m-0 mt-[1.9rem] list-none p-0">
               {watchlistItems.map((movie, i) => (
-                <MovieRow key={movie.id} movie={movie} divided={i > 0} />
+                <MovieRow 
+                  key={movie.id} 
+                  movie={movie} 
+                  divided={i > 0} 
+                  deleting={deletingId === movie.id} 
+                  onDelete={() => setDeletetarget(movie)} 
+                />
               ))}
             </ul>
           )}
@@ -192,6 +226,15 @@ export default function ProfilePage() {
 
       {editOpen && (
         <EditProfileModal user={user} onClose={() => setEditOpen(false)} onSaved={(updated) => setUser(updated)}/>
+      )}
+
+      {deleteTarget && (
+        <DeleteWatchlistModal
+          movie={deleteTarget}
+          deleting={deletingId === deleteTarget.id}
+          onClose={() => setDeletetarget(null)}
+          onConfirm={handleDeleteWatchlist}
+        />
       )}
     </>
   );
