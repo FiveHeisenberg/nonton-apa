@@ -47,12 +47,32 @@ export async function POST(request) {
     }
 }
 
+async function fetchMovieDetail(id, apiKey) {
+    const response = await fetch(
+        `https://api.themoviedb.org/3/movie/${id}?api_key=${apiKey}&language=en-US&append_to_response=credits`,
+        { cache: "no-store" }
+    );
+    if (!response.ok) return null;
+    return response.json();
+}
+
+function formatRuntime(minutes) {
+    if (!minutes) return "-";
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return h ? `${h}h ${m}m` : `${m}m`;
+}
+
 export async function GET(request) {
     try {
         const session = await getSession();
         if (!session) {
             return NextResponse.json(
-                { saved: false, cound: 0 },
+                { 
+                    saved: false, 
+                    count: 0,
+                    items: []
+                },
                 { status: 401 }
             );
         }
@@ -61,22 +81,57 @@ export async function GET(request) {
         const { searchParams } = new URL(request.url);
         const movieId = Number(searchParams.get("movieId"));
 
-        if (!movieId) {
+        if (movieId) {
             const [rows] = await db.query(
-                "SELECT COUNT(*) AS count FROM tb_user_movie WHERE id_user = ? AND status = 'watchlist'",
-                [session.sub]
+                "SELECT 1 FROM tb_user_movie WHERE id_user = ? AND id_movie = ? AND status = 'watchlist' LIMIT 1",
+                [session.sub, movieId]
             );
-            return NextResponse.json({ count: Number(rows[0].count) });
+            return NextResponse.json({ saved: rows.length > 0 });
         }
 
         const [rows] = await db.query(
-            "SELECT 1 FROM tb_user_movie WHERE id_user = ? AND id_movie = ? AND status = 'watchlist' LIMIT 1",
-            [session.sub, movieId]
+            `SELECT um.id_movie, m.movie_name
+            FROM tb_user_movie um
+            JOIN tb_movie m ON m.id_movie = um.id_movie
+            WHERE um.id_user = ? AND um.status = 'watchlist'
+            ORDER BY um.added_at ASC`,
+            [session.sub]
         );
 
-        return NextResponse.json(
-            { saved: rows.length > 0}
-        );
+        const apiKey = process.env.TMDB_API_KEY;
+        if (!apiKey) {
+            return NextResponse.json({
+                count: rows.length,
+                items: []
+            });
+        }
+
+        const items = (
+            await Promise.all(
+                rows.map(async (row) => {
+                    const movie = await fetchMovieDetail(row.id_movie, apiKey);
+                    if (!movie) return null;
+                    const director = movie.credits?.crew?.find((c) => c.job === "Director")?.name || "-";
+                    return {
+                        id: movie.id,
+                        title: movie.title || row.movie_name,
+                        director,
+                        genres: (movie.genres || []).slice(0, 2).map((g) => g.name),
+                        runtime: formatRuntime(movie.runtime),
+                        rating: movie.vote_average ? movie.vote_average.toFixed(1) : "-",
+                        year: movie.release_date ? Number(movie.release_date.slice(0, 4)) : "-",
+                        poster: movie.poster_path
+                            ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+                            : "",
+                    };
+                })
+            )
+        ).filter(Boolean);
+
+        return NextResponse.json({ 
+            count: items.length,
+            items
+        });
     } catch (e) {
         return NextResponse.json(
             { error: e.message || "Gagal memeriksa watchlist" },

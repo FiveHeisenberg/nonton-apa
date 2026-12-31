@@ -20,13 +20,6 @@ const background = `
   linear-gradient(135deg, #170a09 0%, #330609 25%, #48090e 50%, #33070a 75%, #180a09 100%)
 `;
 
-// Taruh gambar poster di folder public/posters/
-const watchlist = [
-  { id: 1, title: "Interstellar", director: "Christopher Nolan", genres: ["Sci-Fi", "Drama"], runtime: "2h 49m", rating: "8.7", year: 2014, poster: "/posters/interstellar.jpg" },
-  { id: 2, title: "The Dark Knight", director: "Christopher Nolan", genres: ["Action", "Crime"], runtime: "2h 32m", rating: "9.0", year: 2008, poster: "/posters/dark-knight.jpg" },
-  { id: 3, title: "Avengers: Infinity War", director: "Anthony & Joe Russo", genres: ["Action", "Sci-Fi"], runtime: "2h 29m", rating: "8.4", year: 2018, poster: "/posters/infinity-war.jpg" },
-];
-
 const roundButton =
   "flex h-[3.3rem] w-[3.3rem] shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/20 transition-colors hover:bg-white/10";
 
@@ -45,7 +38,7 @@ function MovieRow({ movie, divided }) {
         role="img"
         aria-label={`Poster ${movie.title}`}
         className="h-[12.75rem] w-[8.5rem] shrink-0 rounded-[0.85rem] border border-white/20 shadow-lg"
-        style={{ background: `url("${movie.poster}") center / cover, linear-gradient(to bottom, #6a1118, #1d0809)` }}
+        style={{ background: movie.poster ? `url("${movie.poster}") center / cover` : "linear-gradient(to bottom, #6a1118, #1d0809)" }}
       />
 
       <div className="min-w-0 flex-1">
@@ -86,14 +79,21 @@ function MovieRow({ movie, divided }) {
 
 export default function ProfilePage() {
   const [user, setUser] = useState(null);
+  const [watchlistItems, setWatchlistItems] = useState([]);
   const [watchlistCount, setWatchlistCount] = useState(0);
   const [editOpen, setEditOpen] = useState(false);
 
   useEffect(() => {
     fetch("/api/watchlist", { cache: "no-store" })
       .then((r) => r.json())
-      .then((d) => setWatchlistCount(d.count ?? 0))
-      .catch(() => setWatchlistCount(0));
+      .then((d) => {
+        setWatchlistItems(d.items ?? []);
+        setWatchlistCount((d.items ?? []).length);
+      })
+      .catch(() => {
+        setWatchlistItems([]);
+        setWatchlistCount(0);
+      });
   }, []);
 
   useEffect(() => {
@@ -155,7 +155,7 @@ export default function ProfilePage() {
 
           {/* DAFTAR FILM */}
           <ul className="m-0 mt-[1.9rem] list-none p-0">
-            {watchlist.map((movie, i) => (
+            {watchlistItems.map((movie, i) => (
               <MovieRow key={movie.id} movie={movie} divided={i > 0} />
             ))}
           </ul>
