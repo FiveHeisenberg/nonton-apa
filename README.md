@@ -148,14 +148,6 @@ cd nonton-apa
 npm install
 ```
 
-## Environment Variables
-
-Buat file `.env.local` di root proyek:
-
-```env
-TMDB_API_KEY=your_tmdb_api_key
-```
-
 `.env.local` sudah di-ignore oleh Git. Jangan commit API key ke repository.
 
 ## Menjalankan Proyek
@@ -167,29 +159,6 @@ npm run dev
 ```
 
 Buka [http://localhost:3000](http://localhost:3000).
-
-### Akses dari device satu jaringan
-
-Jalankan server dengan host terbuka:
-
-```bash
-npm run dev -- -H 0.0.0.0
-```
-
-Akses menggunakan IP LAN komputer yang menjalankan server:
-
-```text
-http://<IP-LAN-KOMPUTER>:3000
-```
-
-Jika Windows Firewall memblokir koneksi, izinkan inbound TCP port `3000` untuk Node.js.
-
-### Production lokal
-
-```bash
-npm run build
-npm run start
-```
 
 ## API
 
