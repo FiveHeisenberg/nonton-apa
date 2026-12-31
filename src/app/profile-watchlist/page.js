@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Instrument_Sans, Instrument_Serif } from "next/font/google";
 import EditProfileModal from "./edit-profile-modal";
@@ -92,7 +92,7 @@ export default function ProfilePage() {
   const [editOpen, setEditOpen] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [loadingWatchlist, setLoadingWatchlist] = useState(true);
-  const [deleteTarget, setDeletetarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -136,7 +136,7 @@ export default function ProfilePage() {
       if (!response.ok) return;
       setWatchlistItems((items) => items.filter((m) => m.id !== movieId));
       setWatchlistCount((c) => Math.max(0, c - 1));
-      setDeletetarget(null)
+      setDeleteTarget(null)
     } finally {
       setDeletingId(null);
     }
@@ -212,7 +212,7 @@ export default function ProfilePage() {
                   movie={movie} 
                   divided={i > 0} 
                   deleting={deletingId === movie.id} 
-                  onDelete={() => setDeletetarget(movie)} 
+                  onDelete={() => setDeleteTarget(movie)} 
                 />
               ))}
             </ul>
@@ -232,7 +232,7 @@ export default function ProfilePage() {
         <DeleteWatchlistModal
           movie={deleteTarget}
           deleting={deletingId === deleteTarget.id}
-          onClose={() => setDeletetarget(null)}
+          onClose={() => setDeleteTarget(null)}
           onConfirm={handleDeleteWatchlist}
         />
       )}
