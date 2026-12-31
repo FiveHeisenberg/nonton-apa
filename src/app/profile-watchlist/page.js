@@ -82,18 +82,29 @@ export default function ProfilePage() {
   const [watchlistItems, setWatchlistItems] = useState([]);
   const [watchlistCount, setWatchlistCount] = useState(0);
   const [editOpen, setEditOpen] = useState(false);
+  const [loadingWatchlist, setLoadingWatchlist] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
+    setLoadingWatchlist(true);
     fetch("/api/watchlist", { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
+        if (cancelled) return;
         setWatchlistItems(d.items ?? []);
         setWatchlistCount((d.items ?? []).length);
       })
       .catch(() => {
+        if (cancelled) return;
         setWatchlistItems([]);
         setWatchlistCount(0);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingWatchlist(false);
       });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -154,11 +165,24 @@ export default function ProfilePage() {
           </nav>
 
           {/* DAFTAR FILM */}
-          <ul className="m-0 mt-[1.9rem] list-none p-0">
-            {watchlistItems.map((movie, i) => (
-              <MovieRow key={movie.id} movie={movie} divided={i > 0} />
-            ))}
-          </ul>
+          {loadingWatchlist ? (
+            <div className="mt-[2.5rem] flex flex-col items-center gap-[0.9rem] text-[#e9bcb9]">
+              <Icon className="h-8 w-8 animate-spin">
+                <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+              </Icon>
+              <p className="m-0 text-[1.05rem]">Memuat watchlist...</p>
+            </div>
+          ) : watchlistItems.length === 0 ? (
+            <p className="mt-[2.5rem] text-center text-[1.05rem] text-[#e9bcb9]">
+              Belum ada film di watchlist.
+            </p>
+          ) : (
+            <ul className="m-0 mt-[1.9rem] list-none p-0">
+              {watchlistItems.map((movie, i) => (
+                <MovieRow key={movie.id} movie={movie} divided={i > 0} />
+              ))}
+            </ul>
+          )}
         </div>
 
         <p className="mt-auto px-4 pb-[1.1rem] pt-[3.7rem] text-center text-[0.9rem] font-medium text-[#e9bcb9]">
